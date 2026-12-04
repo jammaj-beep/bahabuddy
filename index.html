@@ -373,6 +373,12 @@
     .avatar-option { width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 2px; background: #fff; font-size: 21px; cursor: pointer; }
     .avatar-option.selected { border: 2px solid #1a73e8; background: #e8f0fe; }
     .profile-save-status { min-height: 15px; color: #188038; font-size: 11px; }
+    .cloud-status { margin: -10px 0 16px; padding: 9px 11px; border-left: 3px solid #fbbc04; color: #5f6368; background: #f8f9fa; font-size: 12px; }
+    .cloud-status.connected { border-color: #188038; background: #e6f4ea; }
+    .cloud-status.error { border-color: #d93025; background: #fce8e6; }
+    .community-report { margin-top: 9px; padding: 10px; border: 1px solid var(--line); background: #fff; font-size: 11px; line-height: 1.45; }
+    .community-report strong { display: block; margin-bottom: 4px; }
+    .community-report p { margin: 5px 0 0; overflow-wrap: anywhere; }
     .login-card { border-radius: 3px; }
     .login-screen { background: #f8f9fa; }
     .toast { border-radius: 3px; }
@@ -407,7 +413,7 @@
       <label class="login-label" for="display-name">Your name</label>
       <input class="login-input" id="display-name" name="displayName" autocomplete="nickname" maxlength="32" placeholder="e.g. Alex" required>
       <button class="login-submit" type="submit">Sign in</button>
-      <p class="login-note">Local sign-in only. No password or account is created, and your name stays in this browser session.</p>
+      <p class="login-note">Type a name to join. Reports are shared with other Baha Buddy visitors.</p>
     </form>
   </section>
   <div class="app">
@@ -428,6 +434,7 @@
       <div class="content">
         <section class="screen active" id="screen-home">
           <div class="page-heading"><div><div class="eyebrow">Community weather watch</div><h1>Kamusta ang panahon?</h1><p class="subtitle">Be the first to share a weather update in Meycauayan.</p></div><div><button class="link-button" id="alert-sound-button" type="button">Test alert sound</button><div class="alert-sound-status" id="alert-sound-status" role="status" aria-live="polite"></div></div></div>
+          <p class="cloud-status" id="cloud-status" role="status" aria-live="polite">Shared reports haven't been set up yet.</p>
           <article class="card suspension-card">
             <div class="suspension-content">
               <div class="suspension-head"><div class="suspension-title"><span class="sun-icon" aria-hidden="true">🌤️</span>May Pasok Ba Bukas? - Weather Based</div><span class="estimate-tag">Waiting for reports</span></div>
@@ -437,26 +444,22 @@
           </article>
           <div class="home-grid">
             <article class="card map-card">
-              <div class="card-heading"><div><h2>Meycauayan Map Picture</h2><p id="map-caption">No local reports yet</p></div><div class="toggle-group" role="group" aria-label="Choose map report type"><button class="toggle-btn active" data-mode="BAHA">BAHA</button><button class="toggle-btn" data-mode="INIT">INIT</button></div></div>
+              <div class="card-heading"><div><h2>Meycauayan Map Picture</h2><p id="map-caption">Loading community reports...</p></div><div class="toggle-group" role="group" aria-label="Choose map report type"><button class="toggle-btn active" data-mode="BAHA">BAHA</button><button class="toggle-btn" data-mode="INIT">INIT</button></div></div>
               <div class="map" id="map" aria-label="Picture map of Meycauayan">
                 <img class="map-picture" src="meycauayan-map.svg" alt="Simple map picture showing Meycauayan River and approximate barangay areas">
                 <div class="map-pins" id="map-report-pins"></div>
               </div>
-              <div class="map-legend" id="map-legend"><span class="map-status" id="map-status">Reports are saved in this browser session only. Pins appear after posting.</span></div>
+              <div class="map-legend" id="map-legend"><span class="map-status" id="map-status">Report pins will appear here.</span></div>
               <div class="map-report-list" id="map-report-list" aria-live="polite"></div>
             </article>
             <article class="card activity-card">
-              <div class="card-heading" style="padding:0 0 12px"><div><h2>Neighbor Reports</h2><p id="activity-caption">No reports from this browser session</p></div></div>
-              <div class="empty-state" id="activity-empty"><strong>You're first!</strong><span>Submit a weather report to get started. Posts stay in this browser session and are not shared with other visitors.</span></div>
-              <article class="activity-report" id="activity-report">
-                <div class="activity-report-head"><strong id="post-name"></strong><span>·</span><span id="post-kind"></span><span>· Just now</span></div>
-                <div class="activity-report-head post-location" id="post-location"></div>
-                <p id="post-caption"></p>
-              </article>
+              <div class="card-heading" style="padding:0 0 12px"><div><h2>Neighbor Reports</h2><p id="activity-caption">Loading shared reports...</p></div></div>
+              <div class="empty-state" id="activity-empty"><strong>Be the first to post!</strong><span>Reports from phones appear here when the shared database is connected.</span></div>
+              <div id="activity-list"></div>
             </article>
           </div>
           <article class="card report-quick"><div><strong>May nakita kang kakaiba sa weather?</strong><p>Share a quick update with your neighbors.</p></div><button class="primary-btn" data-screen="report">📝 Report Weather</button></article>
-          <p class="page-note">Reports are local to this browser and are not official weather or LGU announcements.</p>
+          <p class="page-note">Reports are shared with Baha Buddy visitors. Weather reports are not official LGU announcements.</p>
         </section>
 
         <section class="screen" id="screen-report">
@@ -491,7 +494,7 @@
             <div class="field"><span class="field-label">How deep is the water?</span><div class="option-row"><button type="button" class="option">Ankle</button><button type="button" class="option">Knee</button><button type="button" class="option">Waist</button><button type="button" class="option">Chest</button></div></div>
             <p class="form-error" role="alert">Choose a report detail and barangay before posting.</p>
             <div class="submit-row"><button type="submit" class="primary-btn">Submit Report <span>→</span></button><span class="xp-hint">+100 XP if verified</span></div>
-            <div class="after-submit"><strong>Your report is saved in this browser session.</strong>Neighbor confirmations and verified XP require a shared service, which isn't connected here.</div>
+            <div class="after-submit"><strong>Your report was sent to the community.</strong>Reports are visible to other phones. Neighbor verification and XP are not connected.</div>
           </form>
           <form class="card report-form" data-form-panel="init">
             <h2 class="form-title">Report Init</h2><p class="form-hint">Share how the heat feels in your area right now.</p>
@@ -499,14 +502,14 @@
             <div class="field"><span class="field-label">May shade ba?</span><div class="option-row"><button type="button" class="option">May Puno</button><button type="button" class="option">May Bubong</button><button type="button" class="option">Walang Shade</button></div></div>
             <p class="form-error" role="alert">Choose a report detail and barangay before posting.</p>
             <div class="submit-row"><button type="submit" class="primary-btn">Submit Report <span>→</span></button><span class="xp-hint">+80 XP if verified</span></div>
-            <div class="after-submit"><strong>Your report is saved in this browser session.</strong>Neighbor confirmations and verified XP require a shared service, which isn't connected here.</div>
+            <div class="after-submit"><strong>Your report was sent to the community.</strong>Reports are visible to other phones. Neighbor verification and XP are not connected.</div>
           </form>
           <form class="card report-form" data-form-panel="weather">
             <h2 class="form-title">Report Weather</h2><p class="form-hint">What weather condition are you experiencing?</p>
             <div class="field"><span class="field-label">Pick what you're seeing</span><div class="option-row"><button type="button" class="option">Malakas na Ulan</button><button type="button" class="option">May Kulog at Kidlat</button><button type="button" class="option">Signal No. 1</button><button type="button" class="option">Super Init / Heat Index 42C+</button></div></div>
             <p class="form-error" role="alert">Choose a report detail and barangay before posting.</p>
             <div class="submit-row"><button type="submit" class="primary-btn">Submit Report <span>→</span></button><span class="xp-hint">+50 XP if verified</span></div>
-            <div class="after-submit"><strong>Your report is saved in this browser session.</strong>Neighbor confirmations and verified XP require a shared service, which isn't connected here.</div>
+            <div class="after-submit"><strong>Your report was sent to the community.</strong>Reports are visible to other phones. Neighbor verification and XP are not connected.</div>
           </form>
         </section>
 
@@ -586,7 +589,11 @@
     <button class="nav-btn" data-screen="leaderboard">🏆 Leaderboard</button>
     <button class="nav-btn" data-screen="profile">🙂 Profile</button>
   </nav>
-  <div class="toast" id="xp-toast" role="status" aria-live="polite"><span class="toast-star">✅</span><span><strong id="toast-xp">Report submitted</strong><small>Saved locally. Neighbor verification needs a shared service.</small></span></div>
+  <div class="toast" id="xp-toast" role="status" aria-live="polite"><span class="toast-star">✅</span><span><strong id="toast-xp">Report submitted</strong><small>Reports sync with neighbors after Firebase is connected.</small></span></div>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
   <script>
     (function () {
       var loginForm = document.getElementById("login-form");
@@ -598,6 +605,10 @@
       var selectedMapLocation = "";
       var reports = [];
       var mapMode = "BAHA";
+      var firebaseAuth = null;
+      var reportsCollection = null;
+      var reportsUnsubscribe = null;
+      var cloudStatus = document.getElementById("cloud-status");
       var loadingScreen = document.getElementById("loading-screen");
       window.setTimeout(function () {
         loadingScreen.classList.add("hidden");
@@ -614,24 +625,19 @@
         document.getElementById("profile-avatar").textContent = currentAvatar;
         selectedAvatar = currentAvatar;
         document.body.classList.add("signed-in");
+        connectSharedReports();
         window.scrollTo(0, 0);
       });
       document.getElementById("logout-button").addEventListener("click", function () {
         document.body.classList.remove("signed-in");
         loginForm.reset();
-        reportCount = 0;
-        document.querySelectorAll(".stat-num")[0].textContent = "0";
-        document.getElementById("activity-empty").innerHTML = "<strong>You're first!</strong><span>Submit a weather report to get started. Posts stay in this browser session and are not shared with other visitors.</span>";
-        document.getElementById("activity-empty").style.display = "block";
-        document.getElementById("activity-report").style.display = "none";
-        document.getElementById("activity-caption").textContent = "No reports from this browser session";
-        reports = [];
         mapMode = "BAHA";
         selectedMapLocation = "";
         document.querySelectorAll(".toggle-btn").forEach(function (button) {
           button.classList.toggle("active", button.dataset.mode === mapMode);
         });
         renderMapReports();
+        renderActivityReports();
         currentAvatar = "🙂";
         document.getElementById("header-avatar").textContent = currentAvatar;
         document.getElementById("profile-avatar").textContent = currentAvatar;
@@ -659,6 +665,63 @@
           button.classList.toggle("active", button.dataset.screen === name);
         });
         window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      function setCloudStatus(message, state) {
+        cloudStatus.textContent = message;
+        cloudStatus.classList.toggle("connected", state === "connected");
+        cloudStatus.classList.toggle("error", state === "error");
+      }
+      function connectSharedReports() {
+        var config = window.BAHA_BUDDY_FIREBASE_CONFIG;
+        if (!config || !config.apiKey || !config.projectId || !config.appId || !config.authDomain ||
+            config.apiKey.indexOf("PASTE_") === 0 || config.projectId === "YOUR_PROJECT_ID" ||
+            config.authDomain.indexOf("YOUR_PROJECT_ID") === 0 || config.appId.indexOf("PASTE_") === 0) {
+          setCloudStatus("Not connected yet. Finish the Firebase setup in firebase-config.js and Firestore rules.", "error");
+          return;
+        }
+        if (!window.firebase || !firebase.auth || !firebase.firestore) {
+          setCloudStatus("Firebase could not load. Check your internet connection and reload.", "error");
+          return;
+        }
+        try {
+          var app = firebase.apps.length ? firebase.app() : firebase.initializeApp(config);
+          firebaseAuth = app.auth();
+          reportsCollection = app.firestore().collection("reports");
+        } catch (error) {
+          console.error("Firebase setup failed:", error);
+          setCloudStatus("Firebase setup failed. Check firebase-config.js.", "error");
+          return;
+        }
+        var signInTask = firebaseAuth.currentUser
+          ? Promise.resolve()
+          : firebaseAuth.signInAnonymously();
+        signInTask.then(function () {
+          if (!reportsUnsubscribe) {
+            reportsUnsubscribe = reportsCollection
+              .orderBy("createdAt", "desc")
+              .limit(100)
+              .onSnapshot(function (snapshot) {
+                reports = snapshot.docs.map(function (document) {
+                  var report = document.data();
+                  report.id = document.id;
+                  return report;
+                });
+                reportCount = reports.filter(function (report) {
+                  return report.authorUid === firebaseAuth.currentUser.uid;
+                }).length;
+                document.querySelectorAll(".stat-num")[0].textContent = String(reportCount);
+                renderMapReports();
+                renderActivityReports();
+              }, function (error) {
+                console.error("Shared reports listener failed:", error);
+                setCloudStatus("Can't load shared reports (" + error.code + "). Check Firestore rules.", "error");
+              });
+          }
+          setCloudStatus("Connected! New reports will show up on other phones.", "connected");
+        }).catch(function (error) {
+          console.error("Anonymous sign-in failed:", error);
+          setCloudStatus("Can't connect (" + error.code + "). Check Firebase Anonymous sign-in and allowed domains.", "error");
+        });
       }
       var mapPositions = {
         Malhacan: { left: 74, top: 48 },
@@ -724,15 +787,15 @@
           if (pin) pinLayer.appendChild(pin);
         });
         caption.textContent = visibleReports.length
-          ? visibleReports.length + (visibleReports.length === 1 ? " local report · Not shared" : " local reports · Not shared")
+          ? visibleReports.length + (visibleReports.length === 1 ? " shared report" : " shared reports")
           : "No " + (mapMode === "BAHA" ? "baha" : "init") + " reports yet";
         status.textContent = visibleReports.length
           ? "Tap a 📍 on the picture map to see reports for that area."
-          : "No report pins yet. Post a report and its 📍 will show on the picture map.";
+          : "No report pins yet. Post a report and its 📍 will show for everyone.";
         if (!visibleReports.length) {
           var empty = document.createElement("div");
           empty.className = "map-report-empty";
-          empty.textContent = "Your report pins will show on the map after you post. Pick a barangay on the Report page.";
+          empty.textContent = "Report pins show here after someone posts. Pick a barangay on the Report page.";
           reportList.appendChild(empty);
         }
         var displayLocations = selectedMapLocation ? [selectedMapLocation] : locations;
@@ -775,7 +838,34 @@
           reportList.appendChild(group);
         });
       }
+      function renderActivityReports() {
+        var empty = document.getElementById("activity-empty");
+        var list = document.getElementById("activity-list");
+        var caption = document.getElementById("activity-caption");
+        list.replaceChildren();
+        empty.style.display = reports.length ? "none" : "block";
+        caption.textContent = reports.length
+          ? reports.length + (reports.length === 100 ? "+ recent community reports" : " community reports · live")
+          : "No community reports yet";
+        reports.slice(0, 5).forEach(function (report) {
+          var card = document.createElement("article");
+          card.className = "activity-report community-report";
+          var heading = document.createElement("strong");
+          heading.textContent = (report.reporter || "Neighbor") + " · " + report.kind;
+          var detail = document.createElement("div");
+          detail.textContent = "📍 " + report.location + " · " + report.condition;
+          card.appendChild(heading);
+          card.appendChild(detail);
+          if (report.caption) {
+            var message = document.createElement("p");
+            message.textContent = report.caption;
+            card.appendChild(message);
+          }
+          list.appendChild(card);
+        });
+      }
       renderMapReports();
+      renderActivityReports();
       navButtons.forEach(function (button) {
         button.addEventListener("click", function (event) {
           event.preventDefault();
@@ -822,7 +912,7 @@
       });
       var toastTimer;
       document.querySelectorAll(".report-form").forEach(function (form) {
-        form.addEventListener("submit", function (event) {
+        form.addEventListener("submit", async function (event) {
           event.preventDefault();
           var optionRows = form.querySelectorAll(".option-row");
           var hasMissingOption = false;
@@ -837,7 +927,11 @@
             return;
           }
           error.classList.remove("show");
-          reportCount += 1;
+          if (!reportsCollection || !firebaseAuth || !firebaseAuth.currentUser) {
+            error.textContent = "This report wasn't sent. Connect Firebase first; see the message at the top of Home.";
+            error.classList.add("show");
+            return;
+          }
           var conditions = [];
           optionRows.forEach(function (row) {
             var selected = row.querySelector(".option.selected");
@@ -848,30 +942,37 @@
             location: selectedLocation,
             kind: form.querySelector(".form-title").textContent,
             condition: conditions.join(" · "),
-            caption: document.getElementById("report-caption").value.trim()
+            caption: document.getElementById("report-caption").value.trim(),
+            authorUid: firebaseAuth.currentUser.uid,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
           };
-          reports.push(report);
-          document.querySelectorAll(".stat-num")[0].textContent = String(reportCount);
-          document.getElementById("activity-caption").textContent = reportCount + (reportCount === 1 ? " local post" : " local posts") + " · Not shared";
-          document.getElementById("activity-empty").style.display = "none";
-          document.getElementById("activity-report").style.display = "block";
-          document.getElementById("post-name").textContent = currentName;
-          document.getElementById("post-kind").textContent = report.kind;
-          document.getElementById("post-location").textContent = "📍 " + selectedLocation + " · Approximate";
-          document.getElementById("post-caption").textContent = report.caption || "No caption added.";
-          if (report.kind === "Report Baha") mapMode = "BAHA";
-          if (report.kind === "Report Init") mapMode = "INIT";
-          selectedMapLocation = report.location;
-          document.querySelectorAll(".toggle-btn").forEach(function (button) {
-            button.classList.toggle("active", button.dataset.mode === mapMode);
-          });
-          renderMapReports();
-          document.getElementById("toast-xp").textContent = "Report submitted";
-          document.querySelector("#xp-toast small").textContent = "Saved locally. Neighbor verification needs a shared service.";
-          document.getElementById("xp-toast").classList.add("show");
-          form.querySelector(".after-submit").classList.add("show");
-          window.clearTimeout(toastTimer);
-          toastTimer = window.setTimeout(function () { document.getElementById("xp-toast").classList.remove("show"); }, 4200);
+          var submitButton = form.querySelector('button[type="submit"]');
+          submitButton.disabled = true;
+          submitButton.textContent = "Sending...";
+          try {
+            await reportsCollection.add(report);
+            if (report.kind === "Report Baha") mapMode = "BAHA";
+            if (report.kind === "Report Init") mapMode = "INIT";
+            selectedMapLocation = report.location;
+            document.querySelectorAll(".toggle-btn").forEach(function (button) {
+              button.classList.toggle("active", button.dataset.mode === mapMode);
+            });
+            document.getElementById("toast-xp").textContent = "Report shared";
+            document.querySelector("#xp-toast small").textContent = "Neighbors on other phones can see this report.";
+            document.getElementById("xp-toast").classList.add("show");
+            form.querySelector(".after-submit").classList.add("show");
+            setCloudStatus("Report posted! It is now shared with other phones.", "connected");
+            window.clearTimeout(toastTimer);
+            toastTimer = window.setTimeout(function () { document.getElementById("xp-toast").classList.remove("show"); }, 4200);
+          } catch (saveError) {
+            console.error("Could not save report:", saveError);
+            error.textContent = "Report wasn't sent (" + saveError.code + "). Check your connection and Firestore rules, then try again.";
+            error.classList.add("show");
+            setCloudStatus("Couldn't share the report (" + saveError.code + "). Check Firestore rules and internet.", "error");
+          } finally {
+            submitButton.disabled = false;
+            submitButton.innerHTML = 'Submit Report <span>→</span>';
+          }
         });
       });
 
@@ -967,7 +1068,7 @@
         document.getElementById("profile-name").textContent = currentName;
         document.getElementById("header-avatar").textContent = currentAvatar;
         document.getElementById("profile-avatar").textContent = currentAvatar;
-        document.getElementById("profile-save-status").textContent = "Saved for this browser session.";
+        document.getElementById("profile-save-status").textContent = "Updated for this visit.";
       });
     }());
   </script>
