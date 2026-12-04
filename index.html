@@ -1,0 +1,975 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <title>Baha Buddy — Meycauayan Weather Watch</title>
+  <style>
+    :root {
+      --ink: #172b4d;
+      --muted: #74839b;
+      --line: #e8edf4;
+      --paper: #fff;
+      --canvas: #f5f8fc;
+      --blue: #2874e8;
+      --blue-pale: #eaf2ff;
+      --yellow: #ffd34e;
+      --orange: #f29a42;
+      --green: #2caa79;
+      --red: #e45353;
+      --shadow: none;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: var(--canvas); }
+    button { font: inherit; }
+    .app { display: none; min-height: 100vh; }
+    body.signed-in .app { display: block; }
+    .brand { display: flex; align-items: center; gap: 11px; text-decoration: none; color: var(--ink); }
+    .brand-mark {
+      display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px;
+      color: #fff; background: var(--blue);
+    }
+    .brand-mark svg { width: 24px; }
+    .brand-name { font-weight: 800; font-size: 17px; letter-spacing: -.5px; }
+    .brand-sub { margin-top: 2px; color: var(--muted); font-size: 11px; }
+    .nav { display: flex; align-items: center; gap: 3px; }
+    .nav-btn {
+      display: flex; align-items: center; gap: 7px; width: auto; padding: 9px 10px; border: 0;
+      border-radius: 8px; background: transparent; color: #708098; font-size: 11px; font-weight: 650;
+      text-align: left; white-space: nowrap; cursor: pointer; transition: .18s ease;
+    }
+    .nav-btn:hover { background: #f0f3f7; color: var(--ink); }
+    .nav-btn.active { color: var(--blue); background: var(--blue-pale); }
+    .nav-btn svg { width: 19px; height: 19px; }
+    .main { width: 100%; margin: 0; }
+    .topbar {
+      position: sticky; top: 0; z-index: 3; display: flex; min-height: 68px; padding: 10px 30px;
+      align-items: center; justify-content: space-between; gap: 18px; background: #fff;
+      border-bottom: 1px solid var(--line);
+    }
+    .top-right { display: flex; align-items: center; gap: 9px; }
+    .rank-mini { display: flex; align-items: center; gap: 6px; padding: 7px 9px; background: #f5f7fa; border: 1px solid var(--line); border-radius: 8px; font-size: 10px; }
+    .rank-mini strong { color: #29876d; }
+    .xp-mini { padding: 7px 9px; border-radius: 8px; color: #8a6611; background: #fff5d5; font-size: 10px; font-weight: 800; }
+    .avatar-small { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: #e9f2ff; font-size: 16px; }
+    .logout-btn { padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; color: #65758c; background: #fff; font-size: 10px; cursor: pointer; }
+    .content { width: min(1120px, 100%); margin: 0 auto; padding: 27px 30px 44px; }
+    .screen { display: none; animation: appear .2s ease; }
+    .screen.active { display: block; }
+    @keyframes appear { from { opacity: .5; transform: translateY(3px); } to { opacity: 1; transform: none; } }
+    .page-heading { display: flex; justify-content: space-between; align-items: end; gap: 18px; margin-bottom: 21px; }
+    .eyebrow { margin-bottom: 6px; color: var(--blue); text-transform: uppercase; letter-spacing: 1.25px; font-size: 10px; font-weight: 850; }
+    h1 { margin: 0; font-size: clamp(24px, 3vw, 31px); letter-spacing: -1.1px; line-height: 1.17; }
+    .subtitle { margin: 7px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .card { background: var(--paper); border: 1px solid var(--line); border-radius: 11px; box-shadow: none; }
+    .suspension-card { position: relative; overflow: hidden; margin-bottom: 18px; padding: 19px 21px 16px; }
+    .suspension-card::after { position: absolute; top: -34px; right: -24px; width: 145px; height: 145px; border-radius: 50%; background: #fff7e1; content: ""; }
+    .suspension-content { position: relative; z-index: 1; }
+    .suspension-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; }
+    .suspension-title { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 15px; }
+    .sun-icon { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 10px; color: #bb8210; background: #fff4d4; }
+    .sun-icon svg { width: 17px; }
+    .estimate-tag { padding: 6px 9px; border: 1px solid #ffe2dd; border-radius: 20px; color: #c94d44; background: #fff1ee; font-size: 9px; font-weight: 850; text-transform: uppercase; letter-spacing: .5px; }
+    .meter-row { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+    .meter-number { min-width: 57px; color: #d54d44; font-size: 31px; font-weight: 850; letter-spacing: -1.4px; }
+    .meter-main { flex: 1; }
+    .meter-label { margin-bottom: 8px; color: #aa4842; font-size: 12px; font-weight: 800; }
+    .meter-track { height: 9px; overflow: hidden; border-radius: 99px; background: linear-gradient(90deg, #42b77b 0 30%, #f0c44c 30% 69%, #e66c5b 69% 100%); }
+    .meter-fill { width: 0; height: 100%; border-radius: inherit; background: #d95249d9; }
+    .meter-scale { display: flex; justify-content: space-between; margin-top: 5px; color: #9ba6b7; font-size: 9px; }
+    .meter-categories { display: grid; grid-template-columns: 30fr 39fr 31fr; gap: 5px; margin-top: 8px; font-size: 8px; line-height: 1.35; }
+    .meter-categories span { color: #728097; }
+    .meter-categories span:first-child { color: #27885e; }
+    .meter-categories span:nth-child(2) { color: #a47a16; text-align: center; }
+    .meter-categories span:last-child { color: #c55049; text-align: right; }
+    .suspension-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 12px; }
+    .disclaimer { max-width: 660px; color: #8995a8; font-size: 10px; line-height: 1.5; }
+    .link-button { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; padding: 8px 10px; border: 0; border-radius: 9px; color: var(--blue); background: #edf4ff; font-size: 11px; font-weight: 750; cursor: pointer; }
+    .link-button:hover { background: #e2edff; }
+    .home-grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(220px, .75fr); gap: 17px; }
+    .map-card { overflow: hidden; }
+    .card-heading { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 13px; }
+    .card-heading h2 { margin: 0; font-size: 14px; letter-spacing: -.2px; }
+    .card-heading p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+    .toggle-group { display: flex; padding: 3px; border: 1px solid var(--line); border-radius: 10px; background: #f7f9fc; }
+    .toggle-btn { padding: 7px 12px; border: 0; border-radius: 7px; color: #8290a4; background: transparent; font-size: 10px; font-weight: 850; cursor: pointer; }
+    .toggle-btn.active[data-mode="BAHA"] { color: #815e0c; background: #ffdd73; }
+    .toggle-btn.active[data-mode="INIT"] { color: #fff; background: var(--orange); }
+    .map { position: relative; height: 312px; overflow: hidden; background: #e8edf2; }
+    .report-map { height: 220px; margin-top: 9px; }
+    .map-report-list { display: grid; gap: 8px; padding: 11px 17px; }
+    .map-report-group { padding: 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+    .map-report-group h3 { margin: 0 0 7px; font-size: 11px; }
+    .map-report-entry { padding: 7px 0; border-top: 1px solid #e8edf4; font-size: 10px; line-height: 1.45; }
+    .map-report-entry strong { display: block; margin-bottom: 3px; color: var(--ink); }
+    .map-report-entry p { margin: 4px 0 0; color: #5f6e82; overflow-wrap: anywhere; }
+    .map-report-empty { padding: 12px 0; color: #728097; font-size: 10px; line-height: 1.5; }
+    .location-choices { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+    .location-choice { padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; color: #63738a; background: #fff; font-size: 10px; cursor: pointer; }
+    .location-choice.selected { border-color: #9dc0f5; color: var(--blue); background: var(--blue-pale); font-weight: 750; }
+    .map-legend { display: flex; gap: 15px; padding: 11px 17px; border-top: 1px solid var(--line); color: #728097; font-size: 9px; }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .activity-card { padding: 17px; }
+    .activity-card h2 { margin: 0; font-size: 14px; }
+    .activity-caption { margin: 5px 0 14px; color: var(--muted); font-size: 10px; }
+    .activity-item { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid #f0f2f6; }
+    .activity-icon { display: grid; flex: 0 0 auto; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: #e8f2ff; font-size: 15px; }
+    .activity-copy { min-width: 0; flex: 1; }
+    .activity-copy strong { display: block; overflow: hidden; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .activity-copy span { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; }
+    .activity-age { align-self: flex-start; color: #a0a9b7; font-size: 9px; white-space: nowrap; }
+    .report-quick { display: flex; align-items: center; justify-content: space-between; gap: 15px; margin-top: 16px; padding: 16px 19px; }
+    .report-quick strong { font-size: 13px; }
+    .report-quick p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+    .primary-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 14px; border: 0; border-radius: 10px; color: #fff; background: var(--blue); font-size: 11px; font-weight: 750; cursor: pointer; transition: .15s ease; }
+    .primary-btn:hover { background: #1762d1; transform: translateY(-1px); }
+    .primary-btn svg { width: 15px; }
+    .page-note { margin: 14px 0 0; color: #97a2b3; font-size: 9px; text-align: center; }
+    .report-types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 21px 0; }
+    .type-btn { display: flex; align-items: center; gap: 12px; min-height: 75px; padding: 15px; border: 1px solid var(--line); border-radius: 10px; color: #687992; background: #fff; text-align: left; cursor: pointer; }
+    .type-btn:hover, .type-btn.selected { border-color: #9fc2fb; color: var(--blue); background: #f7faff; }
+    .type-icon { display: grid; place-items: center; width: 39px; height: 39px; border-radius: 12px; background: #eaf2ff; font-size: 20px; }
+    .type-btn:nth-child(2) .type-icon { background: #fff1e2; }
+    .type-btn:nth-child(3) .type-icon { background: #e8f7f1; }
+    .type-btn strong { display: block; font-size: 12px; color: var(--ink); }
+    .type-btn small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .report-form { display: none; padding: 21px; }
+    .report-form.active { display: block; }
+    .form-title { margin: 0 0 5px; font-size: 16px; }
+    .form-hint { margin: 0 0 19px; color: var(--muted); font-size: 11px; }
+    .field { margin-bottom: 18px; }
+    .field-label { display: block; margin-bottom: 9px; font-size: 11px; font-weight: 750; }
+    .option-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .option { padding: 9px 13px; border: 1px solid #e1e7f0; border-radius: 9px; color: #65758c; background: #fff; font-size: 11px; cursor: pointer; }
+    .option:hover, .option.selected { border-color: #80aeef; color: var(--blue); background: #f1f6ff; }
+    .photo-placeholder { display: flex; align-items: center; gap: 12px; width: 100%; max-width: 390px; padding: 14px; border: 1px dashed #cbd6e5; border-radius: 11px; color: #687992; background: #fafcff; text-align: left; cursor: pointer; }
+    .photo-placeholder:hover { border-color: var(--blue); }
+    .photo-placeholder .camera { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: #eaf2ff; font-size: 17px; }
+    .photo-placeholder strong { display: block; color: var(--ink); font-size: 10px; }
+    .photo-placeholder small { display: block; margin-top: 3px; font-size: 9px; }
+    .submit-row { display: flex; align-items: center; gap: 13px; }
+    .xp-hint { color: #a57811; font-size: 10px; font-weight: 700; }
+    .after-submit { display: none; margin-top: 17px; padding: 13px 15px; border: 1px solid #ccebdc; border-radius: 11px; color: #267759; background: #f0fbf5; font-size: 11px; line-height: 1.55; }
+    .after-submit.show { display: block; }
+    .after-submit strong { display: block; margin-bottom: 3px; font-size: 12px; }
+    .leaderboard-card { overflow: hidden; }
+    .leader-tabs { display: flex; gap: 6px; padding: 14px 17px; border-top: 1px solid var(--line); }
+    .leader-tab { padding: 8px 12px; border: 0; border-radius: 8px; color: #77869b; background: transparent; font-size: 10px; font-weight: 750; cursor: pointer; }
+    .leader-tab.active { color: var(--blue); background: var(--blue-pale); }
+    .leader-row { display: grid; grid-template-columns: 31px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 18px; border-top: 1px solid #f0f2f6; }
+    .leader-number { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 9px; color: #78869b; background: #f3f5f8; font-size: 11px; font-weight: 800; }
+    .leader-row:first-of-type .leader-number { color: #a6780e; background: #fff3cc; }
+    .leader-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .leader-avatar { display: grid; flex: 0 0 auto; place-items: center; width: 37px; height: 37px; border-radius: 12px; background: #eaf2ff; font-size: 19px; }
+    .leader-info { min-width: 0; }
+    .leader-name { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; }
+    .verify-check { display: none; color: #e4ad20; }
+    .verify-check svg { width: 14px; height: 14px; }
+    .leader-row.certified .verify-check { display: inline-flex; }
+    .leader-detail { overflow: hidden; margin-top: 4px; color: var(--muted); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+    .leader-score { text-align: right; }
+    .leader-score strong { display: block; font-size: 11px; }
+    .leader-score small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .leader-note { padding: 12px 18px; border-top: 1px solid var(--line); color: #8692a5; font-size: 9px; line-height: 1.5; }
+    .profile-top { display: flex; align-items: center; gap: 15px; padding: 21px; }
+    .profile-avatar { display: grid; place-items: center; width: 69px; height: 69px; border-radius: 21px; background: #eaf2ff; font-size: 35px; }
+    .profile-name { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 19px; }
+    .profile-meta { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .rank-badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 9px; padding: 6px 9px; border-radius: 8px; color: #247552; background: #e8f6ee; font-size: 10px; font-weight: 800; }
+    .rank-dot { width: 7px; height: 7px; border-radius: 50%; background: #35aa72; }
+    .profile-body { padding: 19px 21px; border-top: 1px solid var(--line); }
+    .progress-head { display: flex; justify-content: space-between; gap: 10px; font-size: 11px; font-weight: 750; }
+    .progress-count { color: var(--blue); font-weight: 800; white-space: nowrap; }
+    .progress-track { height: 8px; margin: 11px 0 7px; overflow: hidden; border-radius: 99px; background: #edf1f7; }
+    .progress-fill { width: 80%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #5ca9f7, #3180e8); }
+    .progress-foot { display: flex; justify-content: space-between; color: #98a3b2; font-size: 9px; }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 22px; }
+    .stat-card { padding: 13px; border: 1px solid #edf0f5; border-radius: 12px; background: #fafbfd; }
+    .stat-num { font-size: 20px; font-weight: 850; letter-spacing: -.6px; }
+    .stat-label { margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .profile-lower { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 16px; }
+    .lower-card { padding: 17px; }
+    .lower-card h2 { margin: 0 0 13px; font-size: 13px; }
+    .badge-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badge-chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 9px; border: 1px solid #edf0f5; border-radius: 9px; color: #61728a; background: #fafbfd; font-size: 9px; font-weight: 700; }
+    .requirements { width: 100%; margin-top: 12px; }
+    .rank-ladder { display: grid; gap: 8px; margin: 15px 0; }
+    .rank-step { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 10px; border: 1px solid #edf0f5; border-radius: 9px; }
+    .rank-step.current { border-color: #b6d2fb; background: #f5f9ff; }
+    .rank-step strong { font-size: 10px; }
+    .rank-step:nth-child(1) strong { color: #788493; }
+    .rank-step:nth-child(2) strong { color: #3478d5; }
+    .rank-step:nth-child(3) strong { color: #278457; }
+    .rank-step:nth-child(4) strong { color: #a97916; }
+    .rank-step:nth-child(5) strong { color: #bb4f47; }
+    .rank-step span { color: var(--muted); font-size: 9px; text-align: right; }
+    .details-back { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 18px; padding: 7px 0; border: 0; color: #718198; background: none; font-size: 11px; cursor: pointer; }
+    .details-back:hover { color: var(--blue); }
+    .details-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; }
+    .detail-card { padding: 19px; }
+    .detail-card h2 { margin: 0; font-size: 14px; }
+    .detail-card .small-desc { margin: 5px 0 15px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .detail-tabs { display: flex; gap: 5px; margin: 13px 0 14px; padding: 3px; border-radius: 9px; background: #f3f6fa; }
+    .detail-tab { flex: 1; padding: 8px 6px; border: 0; border-radius: 7px; color: #7e8ba0; background: transparent; font-size: 9px; font-weight: 750; cursor: pointer; }
+    .detail-tab.active { color: var(--blue); background: #fff; }
+    .weather-list { display: grid; gap: 8px; }
+    .weather-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 11px; border: 1px solid #f0f2f6; border-radius: 9px; }
+    .weather-row span { color: #6d7c92; font-size: 10px; }
+    .weather-row strong { font-size: 10px; }
+    .neighbor-list { display: none; gap: 8px; }
+    .neighbor-row { padding: 12px; border: 1px solid #f0f2f6; border-radius: 9px; color: #687992; font-size: 10px; }
+    .neighbor-row strong { color: var(--ink); }
+    .logic-list { display: grid; gap: 9px; margin-top: 15px; }
+    .logic-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 11px; border: 1px solid #f0f2f6; border-radius: 9px; }
+    .logic-row span { font-size: 10px; }
+    .logic-row strong { color: #d65b4e; font-size: 10px; white-space: nowrap; }
+    .state-row { display: grid; grid-template-columns: 1fr 42px 1.1fr; align-items: center; gap: 7px; padding: 12px 0; border-top: 1px solid #f0f2f6; font-size: 10px; }
+    .state-row:first-of-type { margin-top: 14px; }
+    .state-row strong { text-align: right; }
+    .state-percent { color: #8491a4; text-align: center; }
+    .state-result { font-weight: 750; }
+    .state-result.green { color: #23885f; }
+    .state-result.yellow { color: #ba8b1c; }
+    .state-result.red { color: #d1514a; }
+    .detail-warning { margin-top: 13px; padding: 11px; border-radius: 9px; color: #8a7342; background: #fff8e9; font-size: 9px; line-height: 1.5; }
+    .toast { position: fixed; right: 25px; bottom: 25px; z-index: 10; display: flex; align-items: center; gap: 12px; max-width: min(380px, calc(100vw - 32px)); padding: 15px 18px; border: 1px solid #d4efdf; border-radius: 10px; color: #28664d; background: #f2fff7; opacity: 0; transform: translateY(12px); pointer-events: none; transition: .25s ease; }
+    .toast.show { opacity: 1; transform: none; }
+    .toast-star { font-size: 21px; }
+    .toast strong { display: block; font-size: 13px; }
+    .toast small { display: block; margin-top: 3px; color: #638273; font-size: 10px; }
+    .mobile-nav { display: none; }
+    .login-screen { display: none; }
+    body:not(.signed-in) .login-screen { display: grid; min-height: 100vh; place-items: center; padding: 24px; }
+    body:not(.signed-in) .mobile-nav { display: none; }
+    .login-card { width: min(410px, 100%); padding: 30px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+    .login-card .brand { margin-bottom: 30px; }
+    .login-card h1 { font-size: 26px; }
+    .login-card .subtitle { margin-bottom: 24px; }
+    .login-label { display: block; margin-bottom: 7px; font-size: 12px; font-weight: 700; }
+    .login-input { width: 100%; padding: 12px; border: 1px solid #dfe5ec; border-radius: 8px; color: var(--ink); background: #fff; font: inherit; font-size: 13px; }
+    .login-input:focus { outline: 2px solid #b9d1f6; border-color: var(--blue); }
+    .login-submit { width: 100%; margin-top: 16px; padding: 12px; border: 0; border-radius: 8px; color: #fff; background: var(--blue); font-size: 12px; font-weight: 750; cursor: pointer; }
+    .login-note { margin: 16px 0 0; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .empty-state { padding: 25px 18px; border: 1px dashed #dfe5ec; border-radius: 9px; color: #77869b; background: #fafbfd; font-size: 11px; line-height: 1.55; text-align: center; }
+    .empty-state strong { display: block; margin-bottom: 5px; color: var(--ink); font-size: 12px; }
+    .map-status { min-height: 16px; max-width: 100%; color: #728097; font-size: 9px; line-height: 1.5; overflow-wrap: anywhere; }
+    .caption-card { margin-bottom: 14px; padding: 16px; }
+    .caption-input { display: block; width: 100%; min-height: 90px; padding: 11px; resize: vertical; border: 1px solid #dfe5ec; border-radius: 8px; color: var(--ink); background: #fff; font: inherit; font-size: 12px; line-height: 1.5; }
+    .caption-input:focus { outline: 2px solid #b9d1f6; border-color: var(--blue); }
+    .location-status { margin-top: 8px; color: #60728a; font-size: 10px; }
+    .post-location { color: var(--blue) !important; }
+    .form-error { display: none; margin: 0 0 12px; padding: 10px 12px; border: 1px solid #f1c9c5; border-radius: 8px; color: #a63d38; background: #fff4f2; font-size: 11px; }
+    .form-error.show { display: block; }
+    .activity-report { display: none; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+    .activity-report-head { display: flex; align-items: center; gap: 7px; font-size: 11px; }
+    .activity-report-head span { color: var(--muted); font-size: 10px; }
+    .activity-report p { margin: 10px 0 0; color: #596a80; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+    .alert-sound-status { margin-top: 7px; color: var(--muted); font-size: 10px; }
+    @media (max-width: 950px) {
+      .topbar { gap: 10px; padding-right: 18px; padding-left: 18px; }
+      .topbar .nav-btn { gap: 5px; padding: 8px 7px; font-size: 10px; }
+      .rank-mini { display: none; }
+      .content { padding-right: 24px; padding-left: 24px; }
+      .home-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .main { padding-bottom: 67px; }
+      .topbar { min-height: 58px; padding: 8px 14px; }
+      .topbar > .nav { display: none; }
+      .brand-sub, .xp-mini { display: none; }
+      .logout-btn { padding: 6px; font-size: 9px; }
+      .avatar-small { width: 29px; height: 29px; font-size: 14px; }
+      .content { padding: 21px 15px 29px; }
+      .page-heading { align-items: flex-start; }
+      .suspension-card { padding: 16px 15px 14px; }
+      .suspension-title { font-size: 13px; }
+      .meter-number { font-size: 28px; }
+      .suspension-foot { align-items: flex-start; }
+      .home-grid { gap: 12px; }
+      .map { height: 260px; }
+      .report-quick { padding: 14px; }
+      .report-types { gap: 7px; }
+      .type-btn { display: grid; justify-items: start; gap: 7px; min-height: 94px; padding: 10px; }
+      .type-icon { width: 34px; height: 34px; }
+      .type-btn strong { font-size: 10px; }
+      .type-btn small { font-size: 8px; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .profile-lower, .details-grid { grid-template-columns: 1fr; }
+      .mobile-nav { position: fixed; inset: auto 0 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); padding: 7px 8px max(7px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
+      .mobile-nav .nav-btn { flex-direction: column; justify-content: center; gap: 3px; padding: 5px 3px; font-size: 8px; text-align: center; }
+      .mobile-nav .nav-btn svg { width: 18px; height: 18px; }
+    }
+    @media (min-width: 681px) { .mobile-nav { display: none !important; } }
+    @media (max-width: 390px) {
+      .estimate-tag { font-size: 8px; }
+      .suspension-title { gap: 6px; font-size: 12px; }
+      .suspension-foot { flex-direction: column; gap: 8px; }
+      .report-types { grid-template-columns: 1fr; }
+      .type-btn { display: flex; min-height: 65px; }
+      .type-btn small { font-size: 9px; }
+      .leader-tabs { padding-right: 10px; padding-left: 10px; }
+      .leader-tab { padding: 8px 7px; font-size: 9px; }
+    }
+    :root {
+      --ink: #202124;
+      --muted: #5f6368;
+      --line: #dadce0;
+      --canvas: #fff;
+      --blue: #1a73e8;
+      --blue-pale: #e8f0fe;
+      font-family: Arial, sans-serif;
+    }
+    body { color: var(--ink); background: #fff; font-family: Arial, sans-serif; }
+    .topbar { position: static; flex-wrap: wrap; min-height: 60px; padding: 10px 24px; border-bottom: 2px solid #4285f4; }
+    .brand-mark { width: 32px; height: 32px; border-radius: 2px; color: inherit; background: transparent; font-size: 24px; }
+    .brand-name { font-size: 16px; }
+    .brand-sub { font-size: 10px; }
+    .nav-btn, .nav-btn.active, .nav-btn:hover { border-radius: 2px; }
+    .nav-btn.active { color: #174ea6; background: #e8f0fe; }
+    .rank-mini, .xp-mini, .logout-btn, .avatar-small { border-radius: 2px; }
+    .content { width: min(1000px, 100%); padding-top: 22px; }
+    .card, .stat-card, .badge-chip, .rank-step, .map-report-group, .detail-card { border-radius: 3px; box-shadow: none; }
+    .suspension-card::after { display: none; }
+    .suspension-card { border-top: 4px solid #fbbc04; }
+    .sun-icon { width: auto; height: auto; background: none; font-size: 21px; }
+    .estimate-tag { border-radius: 2px; }
+    .meter-track { border-radius: 0; background: #e8eaed; }
+    .meter-fill, .progress-fill { border-radius: 0; background: #4285f4; }
+    .link-button, .primary-btn, .login-submit, .option, .toggle-btn, .leader-tab, .detail-tab { border-radius: 2px; }
+    .link-button { border: 1px solid #dadce0; color: #174ea6; background: #fff; }
+    .primary-btn, .login-submit { background: #1a73e8; }
+    .primary-btn:hover { background: #174ea6; transform: none; }
+    .map { height: 360px; border-top: 1px solid #dadce0; background: #e9f2df; }
+    .report-map { height: 260px; cursor: default; }
+    .map-picture { display: block; width: 100%; height: 100%; object-fit: fill; }
+    .map-pins { position: absolute; inset: 0; pointer-events: none; }
+    .map-pin { position: absolute; display: flex; align-items: flex-start; gap: 1px; padding: 0; border: 0; background: transparent; cursor: pointer; pointer-events: auto; transform: translate(-50%, -90%); }
+    .map-pin-emoji { font-size: 27px; line-height: 1; text-shadow: 1px 1px 0 #fff, -1px -1px 0 #fff; }
+    .map-pin-count { min-width: 18px; height: 18px; margin: -4px 0 0 -7px; padding: 2px 4px; border: 1px solid #fff; border-radius: 10px; color: #fff; background: #1a73e8; font-size: 10px; font-weight: 700; text-align: center; }
+    .map-pin:focus-visible { outline: 2px solid #202124; outline-offset: 3px; }
+    .map-pin.selected .map-pin-emoji { font-size: 33px; }
+    .map-pin-preview { pointer-events: none; }
+    .map-report-list { padding: 10px 14px; }
+    .map-report-group h3 { margin-bottom: 5px; font-size: 13px; }
+    .map-report-entry { font-size: 12px; }
+    .map-status { font-size: 11px; }
+    .map-report-empty { padding: 8px 0; font-size: 12px; }
+    .map-show-all { padding: 7px; border: 1px solid #dadce0; border-radius: 2px; color: #174ea6; background: #fff; text-align: left; cursor: pointer; }
+    .location-choice { border-radius: 2px; }
+    .type-btn, .option, .photo-placeholder, .after-submit, .caption-input, .form-error, .login-input, .empty-state, .activity-report { border-radius: 3px; }
+    .type-btn { min-height: 64px; }
+    .type-btn:hover, .type-btn.selected { border-color: #4285f4; background: #f8faff; }
+    .type-icon { width: auto; height: auto; background: transparent !important; }
+    .activity-icon { border-radius: 2px; }
+    .profile-avatar { width: 58px; height: 58px; border-radius: 3px; }
+    .profile-edit-toggle { display: block; margin-top: 10px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 2px; color: #174ea6; background: #fff; cursor: pointer; }
+    .profile-customizer { display: grid; gap: 9px; margin: 0 20px 16px; padding: 14px; border: 1px solid var(--line); background: #f8f9fa; }
+    .profile-customizer .field-label { margin: 0; }
+    .avatar-options { display: flex; gap: 7px; margin: 0 0 5px; }
+    .avatar-option { width: 38px; height: 38px; border: 1px solid var(--line); border-radius: 2px; background: #fff; font-size: 21px; cursor: pointer; }
+    .avatar-option.selected { border: 2px solid #1a73e8; background: #e8f0fe; }
+    .profile-save-status { min-height: 15px; color: #188038; font-size: 11px; }
+    .login-card { border-radius: 3px; }
+    .login-screen { background: #f8f9fa; }
+    .toast { border-radius: 3px; }
+    .loading-screen { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: #202124; background: #fff; transition: opacity .2s ease, visibility .2s ease; }
+    .loading-screen.hidden { visibility: hidden; opacity: 0; }
+    .loading-emoji { font-size: 38px; }
+    .loading-screen strong { font-size: 16px; font-weight: 400; }
+    @media (max-width: 680px) {
+      .topbar { padding: 8px 12px; }
+      .content { padding-right: 12px; padding-left: 12px; }
+      .map { height: 270px; }
+      .report-map { height: 220px; }
+      .mobile-nav { border-top: 2px solid #4285f4; }
+      .mobile-nav .nav-btn { font-size: 9px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="loading-screen" id="loading-screen" role="status" aria-live="polite">
+    <span class="loading-emoji" aria-hidden="true">🌧️</span>
+    <strong>Loading Baha Buddy...</strong>
+  </div>
+  <section class="login-screen" aria-label="Sign in">
+    <form class="login-card" id="login-form">
+      <a class="brand" href="#" aria-label="Baha Buddy home">
+        <span class="brand-mark" aria-hidden="true">🌧️</span>
+        <span><span class="brand-name">baha buddy</span><span class="brand-sub">Meycauayan weather watch</span></span>
+      </a>
+      <div class="eyebrow">Sign in</div>
+      <h1>Welcome to Baha Buddy</h1>
+      <p class="subtitle">Enter a display name to start reporting weather in Meycauayan.</p>
+      <label class="login-label" for="display-name">Your name</label>
+      <input class="login-input" id="display-name" name="displayName" autocomplete="nickname" maxlength="32" placeholder="e.g. Alex" required>
+      <button class="login-submit" type="submit">Sign in</button>
+      <p class="login-note">Local sign-in only. No password or account is created, and your name stays in this browser session.</p>
+    </form>
+  </section>
+  <div class="app">
+    <main class="main">
+      <header class="topbar">
+        <a class="brand" href="#" data-screen="home" aria-label="Baha Buddy home">
+          <span class="brand-mark" aria-hidden="true">🌧️</span>
+          <span><span class="brand-name">baha buddy</span><span class="brand-sub">Meycauayan, Bulacan</span></span>
+        </a>
+        <nav class="nav" aria-label="Main navigation">
+          <button class="nav-btn active" data-screen="home">Home</button>
+          <button class="nav-btn" data-screen="report">Report</button>
+          <button class="nav-btn" data-screen="leaderboard">Leaderboard</button>
+          <button class="nav-btn" data-screen="profile">My Profile</button>
+        </nav>
+        <div class="top-right"><div class="rank-mini"><span>My Rank:</span> <strong>New Reporter</strong></div><div class="xp-mini">0 XP</div><div class="avatar-small" id="header-avatar">🙂</div><button class="logout-btn" id="logout-button" type="button">Sign out</button></div>
+      </header>
+      <div class="content">
+        <section class="screen active" id="screen-home">
+          <div class="page-heading"><div><div class="eyebrow">Community weather watch</div><h1>Kamusta ang panahon?</h1><p class="subtitle">Be the first to share a weather update in Meycauayan.</p></div><div><button class="link-button" id="alert-sound-button" type="button">Test alert sound</button><div class="alert-sound-status" id="alert-sound-status" role="status" aria-live="polite"></div></div></div>
+          <article class="card suspension-card">
+            <div class="suspension-content">
+              <div class="suspension-head"><div class="suspension-title"><span class="sun-icon" aria-hidden="true">🌤️</span>May Pasok Ba Bukas? - Weather Based</div><span class="estimate-tag">Waiting for reports</span></div>
+              <div class="meter-row"><div class="meter-number" style="color:#74839b">—</div><div class="meter-main"><div class="meter-label" style="color:#74839b">Not enough community reports yet</div><div class="meter-track" role="meter" aria-label="Weather-based suspension potential" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="meter-fill" style="width:0"></div></div><div class="meter-scale"><span>0%</span><span>100%</span></div><div class="meter-categories"><span>0–30% · Tuloy Pasok</span><span>31–69% · Possible</span><span>70–100% · Malamang Suspended</span></div></div></div>
+              <div class="suspension-foot"><div class="disclaimer">No shared community reports yet, so there's no estimate. This is not an official announcement. Check your school page for confirmation.</div><button class="link-button" data-screen="details">See Why <span aria-hidden="true">→</span></button></div>
+            </div>
+          </article>
+          <div class="home-grid">
+            <article class="card map-card">
+              <div class="card-heading"><div><h2>Meycauayan Map Picture</h2><p id="map-caption">No local reports yet</p></div><div class="toggle-group" role="group" aria-label="Choose map report type"><button class="toggle-btn active" data-mode="BAHA">BAHA</button><button class="toggle-btn" data-mode="INIT">INIT</button></div></div>
+              <div class="map" id="map" aria-label="Picture map of Meycauayan">
+                <img class="map-picture" src="meycauayan-map.svg" alt="Simple map picture showing Meycauayan River and approximate barangay areas">
+                <div class="map-pins" id="map-report-pins"></div>
+              </div>
+              <div class="map-legend" id="map-legend"><span class="map-status" id="map-status">Reports are saved in this browser session only. Pins appear after posting.</span></div>
+              <div class="map-report-list" id="map-report-list" aria-live="polite"></div>
+            </article>
+            <article class="card activity-card">
+              <div class="card-heading" style="padding:0 0 12px"><div><h2>Neighbor Reports</h2><p id="activity-caption">No reports from this browser session</p></div></div>
+              <div class="empty-state" id="activity-empty"><strong>You're first!</strong><span>Submit a weather report to get started. Posts stay in this browser session and are not shared with other visitors.</span></div>
+              <article class="activity-report" id="activity-report">
+                <div class="activity-report-head"><strong id="post-name"></strong><span>·</span><span id="post-kind"></span><span>· Just now</span></div>
+                <div class="activity-report-head post-location" id="post-location"></div>
+                <p id="post-caption"></p>
+              </article>
+            </article>
+          </div>
+          <article class="card report-quick"><div><strong>May nakita kang kakaiba sa weather?</strong><p>Share a quick update with your neighbors.</p></div><button class="primary-btn" data-screen="report">📝 Report Weather</button></article>
+          <p class="page-note">Reports are local to this browser and are not official weather or LGU announcements.</p>
+        </section>
+
+        <section class="screen" id="screen-report">
+          <div class="page-heading"><div><div class="eyebrow">Help your neighbors</div><h1>What's happening?</h1><p class="subtitle">Choose a report type and share what you're seeing.</p></div></div>
+          <div class="report-types" role="group" aria-label="Report type">
+            <button class="type-btn selected" data-form="baha"><span class="type-icon">🌊</span><span><strong>Report Baha</strong><small>Water level sa kalsada</small></span></button>
+            <button class="type-btn" data-form="init"><span class="type-icon">☀️</span><span><strong>Report Init</strong><small>Heat and shade nearby</small></span></button>
+            <button class="type-btn" data-form="weather"><span class="type-icon">⛈️</span><span><strong>Report Weather</strong><small>Rain, thunder, or signal</small></span></button>
+          </div>
+          <div class="card caption-card">
+            <label class="field-label" for="report-caption">Add a caption</label>
+            <textarea class="caption-input" id="report-caption" maxlength="280" placeholder="Write a captoin for your neighbors..." aria-label="Report caption"></textarea>
+          </div>
+          <div class="field">
+            <span class="field-label">Choose your report location</span>
+            <p class="form-hint" style="margin-bottom:8px">Look at the picture map, then choose the nearest barangay. This is only an approximate location.</p>
+            <div class="map report-map" id="report-map" aria-label="Picture map of Meycauayan">
+              <img class="map-picture" src="meycauayan-map.svg" alt="Simple map picture of Meycauayan">
+              <div class="map-pins" id="report-map-pins"></div>
+            </div>
+            <div class="location-choices" role="group" aria-label="Choose approximate barangay">
+              <button class="location-choice" type="button" data-location="Malhacan">Malhacan</button>
+              <button class="location-choice" type="button" data-location="Calvario">Calvario</button>
+              <button class="location-choice" type="button" data-location="Poblacion">Poblacion</button>
+              <button class="location-choice" type="button" data-location="Pandayan">Pandayan</button>
+            </div>
+            <div class="location-status" id="location-status" aria-live="polite">Choose the nearest barangay. Location is approximate.</div>
+          </div>
+          <form class="card report-form active" data-form-panel="baha">
+            <h2 class="form-title">Report Baha</h2><p class="form-hint">Help neighbors know what to expect on the road.</p>
+            <div class="field"><span class="field-label">Add a photo (optional)</span><button type="button" class="photo-placeholder" aria-label="Photo upload placeholder"><span class="camera">📷</span><span><strong>Take photo</strong><small>Photo upload is not connected on this page.</small></span></button></div>
+            <div class="field"><span class="field-label">How deep is the water?</span><div class="option-row"><button type="button" class="option">Ankle</button><button type="button" class="option">Knee</button><button type="button" class="option">Waist</button><button type="button" class="option">Chest</button></div></div>
+            <p class="form-error" role="alert">Choose a report detail and barangay before posting.</p>
+            <div class="submit-row"><button type="submit" class="primary-btn">Submit Report <span>→</span></button><span class="xp-hint">+100 XP if verified</span></div>
+            <div class="after-submit"><strong>Your report is saved in this browser session.</strong>Neighbor confirmations and verified XP require a shared service, which isn't connected here.</div>
+          </form>
+          <form class="card report-form" data-form-panel="init">
+            <h2 class="form-title">Report Init</h2><p class="form-hint">Share how the heat feels in your area right now.</p>
+            <div class="field"><span class="field-label">How hot does it feel?</span><div class="option-row"><button type="button" class="option">Mainit</button><button type="button" class="option">Super Init</button><button type="button" class="option">Hindi Kaya</button></div></div>
+            <div class="field"><span class="field-label">May shade ba?</span><div class="option-row"><button type="button" class="option">May Puno</button><button type="button" class="option">May Bubong</button><button type="button" class="option">Walang Shade</button></div></div>
+            <p class="form-error" role="alert">Choose a report detail and barangay before posting.</p>
+            <div class="submit-row"><button type="submit" class="primary-btn">Submit Report <span>→</span></button><span class="xp-hint">+80 XP if verified</span></div>
+            <div class="after-submit"><strong>Your report is saved in this browser session.</strong>Neighbor confirmations and verified XP require a shared service, which isn't connected here.</div>
+          </form>
+          <form class="card report-form" data-form-panel="weather">
+            <h2 class="form-title">Report Weather</h2><p class="form-hint">What weather condition are you experiencing?</p>
+            <div class="field"><span class="field-label">Pick what you're seeing</span><div class="option-row"><button type="button" class="option">Malakas na Ulan</button><button type="button" class="option">May Kulog at Kidlat</button><button type="button" class="option">Signal No. 1</button><button type="button" class="option">Super Init / Heat Index 42C+</button></div></div>
+            <p class="form-error" role="alert">Choose a report detail and barangay before posting.</p>
+            <div class="submit-row"><button type="submit" class="primary-btn">Submit Report <span>→</span></button><span class="xp-hint">+50 XP if verified</span></div>
+            <div class="after-submit"><strong>Your report is saved in this browser session.</strong>Neighbor confirmations and verified XP require a shared service, which isn't connected here.</div>
+          </form>
+        </section>
+
+        <section class="screen" id="screen-leaderboard">
+          <div class="page-heading"><div><div class="eyebrow">Give your neighbors a shoutout</div><h1>Leaderboard</h1><p class="subtitle">Top Weather Reporters in Meycauayan</p></div></div>
+          <article class="card leaderboard-card">
+            <div class="card-heading"><div><h2>Top Weather Reporters in Meycauayan</h2><p>Community trust, not prizes.</p></div></div>
+            <div class="leader-tabs" role="tablist" aria-label="Leaderboard category"><button class="leader-tab active" role="tab" aria-selected="true">Top Baha Hunters</button><button class="leader-tab" role="tab" aria-selected="false">Top Init Hunters</button></div>
+            <div class="empty-state" style="margin:0 17px 17px"><strong>No reporters on the leaderboard yet.</strong>You're first! Verified reports will appear here when the community grows.</div>
+          </article>
+        </section>
+
+        <section class="screen" id="screen-profile">
+          <div class="page-heading"><div><div class="eyebrow">Your community impact</div><h1>My Profile</h1><p class="subtitle">Every helpful report builds trust.</p></div></div>
+          <article class="card">
+            <div class="profile-top"><div class="profile-avatar" id="profile-avatar">🙂</div><div><h2 class="profile-name" id="profile-name">New Reporter</h2><p class="profile-meta">Meycauayan, Bulacan · Local profile</p><div class="rank-badge" style="color:#697789;background:#eef1f5"><i class="rank-dot" style="background:#8993a2"></i>Level 1 · New Reporter</div><button class="profile-edit-toggle" id="profile-edit-toggle" type="button" aria-expanded="false">✏️ Edit my profile</button></div></div>
+            <form class="profile-customizer" id="profile-customizer" style="display:none">
+              <label class="field-label" for="profile-edit-name">Change my name</label>
+              <input class="login-input" id="profile-edit-name" maxlength="32" required>
+              <span class="field-label">Pick an emoji</span>
+              <div class="avatar-options" role="group" aria-label="Choose profile emoji">
+                <button class="avatar-option selected" type="button" data-avatar="🙂" aria-pressed="true">🙂</button>
+                <button class="avatar-option" type="button" data-avatar="🐱" aria-pressed="false">🐱</button>
+                <button class="avatar-option" type="button" data-avatar="🐸" aria-pressed="false">🐸</button>
+                <button class="avatar-option" type="button" data-avatar="🌧️" aria-pressed="false">🌧️</button>
+                <button class="avatar-option" type="button" data-avatar="🌞" aria-pressed="false">🌞</button>
+              </div>
+              <button class="primary-btn" type="submit">Save my profile</button>
+              <span class="profile-save-status" id="profile-save-status" role="status" aria-live="polite"></span>
+            </form>
+            <div class="profile-body">
+              <div class="progress-head"><span>Next rank: Street Watcher</span><span class="progress-count">0/5 reports</span></div>
+              <div class="progress-track" role="meter" aria-label="Progress to Street Watcher" aria-valuemin="0" aria-valuemax="5" aria-valuenow="0"><div class="progress-fill" style="width:0"></div></div>
+              <div class="progress-foot"><span>5 verified reports to go</span><span>0%</span></div>
+              <div class="stats-grid"><div class="stat-card"><div class="stat-num">0</div><div class="stat-label">Total Reports</div></div><div class="stat-card"><div class="stat-num">0</div><div class="stat-label">Verified Reports</div></div><div class="stat-card"><div class="stat-num">—</div><div class="stat-label">Accuracy</div></div><div class="stat-card"><div class="stat-num">0</div><div class="stat-label">People Helped</div></div></div>
+            </div>
+          </article>
+          <div class="profile-lower">
+            <article class="card lower-card"><h2>My Badges</h2><div class="badge-list"><span class="badge-chip">🚨 First Responder</span><span class="badge-chip">☀️ Init Reporter</span><span class="badge-chip">🌙 Night Owl</span></div></article>
+            <article class="card lower-card"><h2>Keep growing your trust</h2><p class="subtitle" style="margin:0;font-size:10px">Verified reports are confirmed by 2 neighbors.</p><button class="link-button requirements" id="requirements-button">How to become Certified Journalist? <span>→</span></button></article>
+          </div>
+          <article class="card lower-card" id="requirements-panel" style="display:none;margin-top:15px">
+            <h2>Reporter Rank Requirements</h2><div class="rank-ladder">
+              <div class="rank-step"><strong>Level 1 · New Reporter</strong><span>0 reports</span></div>
+              <div class="rank-step"><strong>Level 2 · Street Watcher</strong><span>5 verified reports</span></div>
+              <div class="rank-step current"><strong>Level 3 · Trusted Reporter</strong><span>15 verified · 80% accuracy</span></div>
+              <div class="rank-step"><strong>Level 4 · Certified Journalist</strong><span>30 verified · 90% accuracy · 10 neighbor confirms</span></div>
+              <div class="rank-step"><strong>Level 5 · Meycauayan Weather Hero</strong><span>50 verified · top on leaderboard</span></div>
+            </div><p class="subtitle" style="margin:0;font-size:9px">Rank badges progress from Gray → Blue → Green → Gold → Red/Gold. XP is only a score; it has no cash value.</p>
+          </article>
+        </section>
+
+        <section class="screen" id="screen-details">
+          <button class="details-back" data-screen="home"><span>←</span> Back to Home Map</button>
+          <div class="page-heading"><div><div class="eyebrow">A helpful estimate, not an announcement</div><h1>Why no estimate yet?</h1><p class="subtitle">There are no community reports to support a suspension estimate.</p></div></div>
+          <div class="details-grid">
+            <article class="card detail-card">
+              <h2>What we're seeing</h2><p class="small-desc">Weather and PAGASA feeds are not connected. No live forecast or neighbor reports are available.</p>
+              <div class="detail-tabs" role="tablist"><button class="detail-tab active" data-detail-tab="weather">Weather Today</button><button class="detail-tab" data-detail-tab="neighbors">What Neighbors Reported</button></div>
+              <div class="weather-list" id="weather-list"><div class="weather-row"><span>🌧️ Rain</span><strong>Sample only</strong></div><div class="weather-row"><span>🌡️ Heat Index</span><strong>Sample only</strong></div><div class="weather-row"><span>💨 Wind</span><strong>Sample only</strong></div><div class="weather-row"><span>🌀 PAGASA Signal</span><strong>Not connected</strong></div></div>
+              <div class="neighbor-list" id="neighbor-list"><div class="neighbor-row"><strong>No community reports yet.</strong> Be the first to share an update.</div></div>
+            </article>
+            <article class="card detail-card">
+              <h2>How the estimate works</h2><p class="small-desc">Illustrative weather logic only; this page does not calculate a live estimate.</p>
+              <div class="logic-list"><div class="logic-row"><span>Heavy Rain</span><strong>+40%</strong></div><div class="logic-row"><span>Kulog</span><strong>+20%</strong></div><div class="logic-row"><span>Signal No. 1</span><strong>Auto 80%+</strong></div><div class="logic-row"><span>Heat Index 42°C+</span><strong>+30% early dismissal</strong></div></div>
+              <div class="detail-warning">This is an illustrative weather estimate, not an official class suspension notice. Check your school page and official LGU announcements.</div>
+            </article>
+          </div>
+          <article class="card detail-card" style="margin-top:16px"><div class="empty-state"><strong>No barangay estimates yet.</strong>They will appear after weather reports are submitted.</div></article>
+        </section>
+      </div>
+    </main>
+  </div>
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button class="nav-btn active" data-screen="home">🏠 Home</button>
+    <button class="nav-btn" data-screen="report">📝 Report</button>
+    <button class="nav-btn" data-screen="leaderboard">🏆 Leaderboard</button>
+    <button class="nav-btn" data-screen="profile">🙂 Profile</button>
+  </nav>
+  <div class="toast" id="xp-toast" role="status" aria-live="polite"><span class="toast-star">✅</span><span><strong id="toast-xp">Report submitted</strong><small>Saved locally. Neighbor verification needs a shared service.</small></span></div>
+  <script>
+    (function () {
+      var loginForm = document.getElementById("login-form");
+      var reportCount = 0;
+      var currentName = "";
+      var currentAvatar = "🙂";
+      var selectedAvatar = "🙂";
+      var selectedLocation = "";
+      var selectedMapLocation = "";
+      var reports = [];
+      var mapMode = "BAHA";
+      var loadingScreen = document.getElementById("loading-screen");
+      window.setTimeout(function () {
+        loadingScreen.classList.add("hidden");
+        loadingScreen.setAttribute("aria-hidden", "true");
+      }, 850);
+      loginForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var displayName = document.getElementById("display-name").value.trim();
+        if (!displayName) return;
+        currentName = displayName;
+        currentAvatar = "🙂";
+        document.getElementById("profile-name").textContent = displayName;
+        document.getElementById("header-avatar").textContent = currentAvatar;
+        document.getElementById("profile-avatar").textContent = currentAvatar;
+        selectedAvatar = currentAvatar;
+        document.body.classList.add("signed-in");
+        window.scrollTo(0, 0);
+      });
+      document.getElementById("logout-button").addEventListener("click", function () {
+        document.body.classList.remove("signed-in");
+        loginForm.reset();
+        reportCount = 0;
+        document.querySelectorAll(".stat-num")[0].textContent = "0";
+        document.getElementById("activity-empty").innerHTML = "<strong>You're first!</strong><span>Submit a weather report to get started. Posts stay in this browser session and are not shared with other visitors.</span>";
+        document.getElementById("activity-empty").style.display = "block";
+        document.getElementById("activity-report").style.display = "none";
+        document.getElementById("activity-caption").textContent = "No reports from this browser session";
+        reports = [];
+        mapMode = "BAHA";
+        selectedMapLocation = "";
+        document.querySelectorAll(".toggle-btn").forEach(function (button) {
+          button.classList.toggle("active", button.dataset.mode === mapMode);
+        });
+        renderMapReports();
+        currentAvatar = "🙂";
+        document.getElementById("header-avatar").textContent = currentAvatar;
+        document.getElementById("profile-avatar").textContent = currentAvatar;
+        selectedAvatar = currentAvatar;
+        document.getElementById("profile-customizer").style.display = "none";
+        document.getElementById("profile-edit-toggle").setAttribute("aria-expanded", "false");
+        document.getElementById("report-caption").value = "";
+        selectedLocation = "";
+        document.getElementById("location-status").textContent = "Choose the nearest barangay. Location is approximate.";
+        document.querySelectorAll(".location-choice").forEach(function (button) { button.classList.remove("selected"); });
+        renderSelectedLocationPin();
+        document.querySelectorAll(".after-submit").forEach(function (message) { message.classList.remove("show"); });
+        document.querySelectorAll(".form-error").forEach(function (message) { message.classList.remove("show"); });
+        document.querySelectorAll(".option.selected").forEach(function (option) { option.classList.remove("selected"); });
+        document.getElementById("xp-toast").classList.remove("show");
+        showScreen("home");
+        document.getElementById("display-name").focus();
+      });
+
+      var screens = document.querySelectorAll(".screen");
+      var navButtons = document.querySelectorAll("[data-screen]");
+      function showScreen(name) {
+        screens.forEach(function (screen) { screen.classList.toggle("active", screen.id === "screen-" + name); });
+        document.querySelectorAll(".nav-btn[data-screen]").forEach(function (button) {
+          button.classList.toggle("active", button.dataset.screen === name);
+        });
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+      var mapPositions = {
+        Malhacan: { left: 74, top: 48 },
+        Calvario: { left: 49, top: 72 },
+        Poblacion: { left: 34, top: 82 },
+        Pandayan: { left: 67, top: 17 }
+      };
+      function makeMapPin(location, count, preview) {
+        var position = mapPositions[location];
+        if (!position) return null;
+        var pin = document.createElement(preview ? "span" : "button");
+        pin.className = preview ? "map-pin map-pin-preview" : "map-pin";
+        pin.style.left = position.left + "%";
+        pin.style.top = position.top + "%";
+        var emoji = document.createElement("span");
+        emoji.className = "map-pin-emoji";
+        emoji.textContent = "📍";
+        pin.appendChild(emoji);
+        if (!preview) {
+          var countBadge = document.createElement("span");
+          countBadge.className = "map-pin-count";
+          countBadge.textContent = String(count);
+          pin.appendChild(countBadge);
+          pin.type = "button";
+          pin.setAttribute("aria-label", location + ", " + count + (count === 1 ? " report" : " reports") + ". Show reports.");
+          pin.setAttribute("aria-pressed", selectedMapLocation === location ? "true" : "false");
+          pin.classList.toggle("selected", selectedMapLocation === location);
+          pin.addEventListener("click", function () {
+            selectedMapLocation = location;
+            renderMapReports();
+          });
+        }
+        return pin;
+      }
+      function renderSelectedLocationPin() {
+        var layer = document.getElementById("report-map-pins");
+        layer.replaceChildren();
+        if (!selectedLocation) return;
+        var pin = makeMapPin(selectedLocation, 1, true);
+        if (pin) layer.appendChild(pin);
+      }
+      function renderMapReports() {
+        var visibleReports = reports.filter(function (report) {
+          return mapMode === "BAHA"
+            ? report.kind !== "Report Init"
+            : report.kind !== "Report Baha";
+        });
+        var pinLayer = document.getElementById("map-report-pins");
+        var caption = document.getElementById("map-caption");
+        var status = document.getElementById("map-status");
+        var reportList = document.getElementById("map-report-list");
+        pinLayer.replaceChildren();
+        reportList.replaceChildren();
+        var groupedReports = {};
+        visibleReports.forEach(function (report) {
+          if (!groupedReports[report.location]) groupedReports[report.location] = [];
+          groupedReports[report.location].push(report);
+        });
+        if (selectedMapLocation && !groupedReports[selectedMapLocation]) selectedMapLocation = "";
+        var locations = Object.keys(groupedReports);
+        locations.forEach(function (location) {
+          var pin = makeMapPin(location, groupedReports[location].length, false);
+          if (pin) pinLayer.appendChild(pin);
+        });
+        caption.textContent = visibleReports.length
+          ? visibleReports.length + (visibleReports.length === 1 ? " local report · Not shared" : " local reports · Not shared")
+          : "No " + (mapMode === "BAHA" ? "baha" : "init") + " reports yet";
+        status.textContent = visibleReports.length
+          ? "Tap a 📍 on the picture map to see reports for that area."
+          : "No report pins yet. Post a report and its 📍 will show on the picture map.";
+        if (!visibleReports.length) {
+          var empty = document.createElement("div");
+          empty.className = "map-report-empty";
+          empty.textContent = "Your report pins will show on the map after you post. Pick a barangay on the Report page.";
+          reportList.appendChild(empty);
+        }
+        var displayLocations = selectedMapLocation ? [selectedMapLocation] : locations;
+        if (selectedMapLocation) {
+          var showAll = document.createElement("button");
+          showAll.className = "map-show-all";
+          showAll.type = "button";
+          showAll.textContent = "Show reports from all areas";
+          showAll.addEventListener("click", function () {
+            selectedMapLocation = "";
+            renderMapReports();
+          });
+          reportList.appendChild(showAll);
+        }
+        displayLocations.forEach(function (location) {
+          var locationReports = groupedReports[location];
+          var group = document.createElement("section");
+          group.className = "map-report-group";
+          var heading = document.createElement("strong");
+          heading.textContent = location + " · " + locationReports.length + (locationReports.length === 1 ? " report" : " reports");
+          var headingElement = document.createElement("h3");
+          headingElement.appendChild(heading);
+          group.appendChild(headingElement);
+          locationReports.forEach(function (report) {
+            var entry = document.createElement("div");
+            var title = document.createElement("strong");
+            title.textContent = report.reporter + " · " + report.kind;
+            var detail = document.createElement("div");
+            detail.textContent = report.condition + " · Approximate barangay";
+            entry.className = "map-report-entry";
+            entry.appendChild(title);
+            entry.appendChild(detail);
+            if (report.caption) {
+              var captionText = document.createElement("p");
+              captionText.textContent = report.caption;
+              entry.appendChild(captionText);
+            }
+            group.appendChild(entry);
+          });
+          reportList.appendChild(group);
+        });
+      }
+      renderMapReports();
+      navButtons.forEach(function (button) {
+        button.addEventListener("click", function (event) {
+          event.preventDefault();
+          showScreen(button.dataset.screen);
+        });
+      });
+
+      document.querySelectorAll(".toggle-btn").forEach(function (button) {
+        button.addEventListener("click", function () {
+          mapMode = button.dataset.mode;
+          document.querySelectorAll(".toggle-btn").forEach(function (item) { item.classList.toggle("active", item === button); });
+          renderMapReports();
+        });
+      });
+
+      document.querySelectorAll(".location-choice").forEach(function (button) {
+        button.addEventListener("click", function () {
+          selectedLocation = button.dataset.location;
+          document.querySelectorAll(".location-choice").forEach(function (item) {
+            item.classList.toggle("selected", item === button);
+          });
+          document.getElementById("location-status").textContent = selectedLocation + " · Approximate barangay location.";
+          renderSelectedLocationPin();
+          document.querySelectorAll(".form-error").forEach(function (message) { message.classList.remove("show"); });
+        });
+      });
+
+      document.querySelectorAll(".type-btn").forEach(function (button) {
+        button.addEventListener("click", function () {
+          document.querySelectorAll(".type-btn").forEach(function (item) { item.classList.toggle("selected", item === button); });
+          document.querySelectorAll(".report-form").forEach(function (form) {
+            form.classList.toggle("active", form.dataset.formPanel === button.dataset.form);
+          });
+        });
+      });
+      document.querySelectorAll(".option-row").forEach(function (row) {
+        row.querySelectorAll(".option").forEach(function (option) {
+          option.addEventListener("click", function () {
+            row.querySelectorAll(".option").forEach(function (item) { item.classList.toggle("selected", item === option); });
+            var error = row.closest("form").querySelector(".form-error");
+            if (error) error.classList.remove("show");
+          });
+        });
+      });
+      var toastTimer;
+      document.querySelectorAll(".report-form").forEach(function (form) {
+        form.addEventListener("submit", function (event) {
+          event.preventDefault();
+          var optionRows = form.querySelectorAll(".option-row");
+          var hasMissingOption = false;
+          optionRows.forEach(function (row) {
+            if (!row.querySelector(".option.selected")) hasMissingOption = true;
+          });
+          var error = form.querySelector(".form-error");
+          if (hasMissingOption || !selectedLocation) {
+            error.classList.add("show");
+            if (hasMissingOption) form.querySelector(".option").focus();
+            else document.querySelector(".location-choice").focus();
+            return;
+          }
+          error.classList.remove("show");
+          reportCount += 1;
+          var conditions = [];
+          optionRows.forEach(function (row) {
+            var selected = row.querySelector(".option.selected");
+            if (selected) conditions.push(selected.textContent.trim());
+          });
+          var report = {
+            reporter: currentName,
+            location: selectedLocation,
+            kind: form.querySelector(".form-title").textContent,
+            condition: conditions.join(" · "),
+            caption: document.getElementById("report-caption").value.trim()
+          };
+          reports.push(report);
+          document.querySelectorAll(".stat-num")[0].textContent = String(reportCount);
+          document.getElementById("activity-caption").textContent = reportCount + (reportCount === 1 ? " local post" : " local posts") + " · Not shared";
+          document.getElementById("activity-empty").style.display = "none";
+          document.getElementById("activity-report").style.display = "block";
+          document.getElementById("post-name").textContent = currentName;
+          document.getElementById("post-kind").textContent = report.kind;
+          document.getElementById("post-location").textContent = "📍 " + selectedLocation + " · Approximate";
+          document.getElementById("post-caption").textContent = report.caption || "No caption added.";
+          if (report.kind === "Report Baha") mapMode = "BAHA";
+          if (report.kind === "Report Init") mapMode = "INIT";
+          selectedMapLocation = report.location;
+          document.querySelectorAll(".toggle-btn").forEach(function (button) {
+            button.classList.toggle("active", button.dataset.mode === mapMode);
+          });
+          renderMapReports();
+          document.getElementById("toast-xp").textContent = "Report submitted";
+          document.querySelector("#xp-toast small").textContent = "Saved locally. Neighbor verification needs a shared service.";
+          document.getElementById("xp-toast").classList.add("show");
+          form.querySelector(".after-submit").classList.add("show");
+          window.clearTimeout(toastTimer);
+          toastTimer = window.setTimeout(function () { document.getElementById("xp-toast").classList.remove("show"); }, 4200);
+        });
+      });
+
+      var alertAudioContext;
+      document.getElementById("alert-sound-button").addEventListener("click", function () {
+        var status = document.getElementById("alert-sound-status");
+        var AudioContextType = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextType) {
+          status.textContent = "Alert sound isn't supported in this browser.";
+          return;
+        }
+        try {
+          if (!alertAudioContext) alertAudioContext = new AudioContextType();
+          var playAlert = function () {
+            [740, 590].forEach(function (frequency, index) {
+              var start = alertAudioContext.currentTime + index * 0.28;
+              var oscillator = alertAudioContext.createOscillator();
+              var gain = alertAudioContext.createGain();
+              oscillator.frequency.setValueAtTime(frequency, start);
+              gain.gain.setValueAtTime(0.0001, start);
+              gain.gain.exponentialRampToValueAtTime(0.12, start + 0.02);
+              gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.22);
+              oscillator.connect(gain);
+              gain.connect(alertAudioContext.destination);
+              oscillator.start(start);
+              oscillator.stop(start + 0.23);
+            });
+            status.textContent = "Alert sound played.";
+          };
+          if (alertAudioContext.state === "suspended") {
+            alertAudioContext.resume().then(playAlert).catch(function () {
+              status.textContent = "Could not play the alert sound in this browser.";
+            });
+          } else {
+            playAlert();
+          }
+        } catch (error) {
+          status.textContent = "Could not play the alert sound in this browser.";
+        }
+      });
+
+      document.querySelectorAll(".leader-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll(".leader-tab").forEach(function (item) {
+            item.classList.toggle("active", item === tab);
+            item.setAttribute("aria-selected", item === tab ? "true" : "false");
+          });
+        });
+      });
+      document.querySelectorAll(".detail-tab").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          document.querySelectorAll(".detail-tab").forEach(function (item) { item.classList.toggle("active", item === tab); });
+          var showWeather = tab.dataset.detailTab === "weather";
+          document.getElementById("weather-list").style.display = showWeather ? "grid" : "none";
+          document.getElementById("neighbor-list").style.display = showWeather ? "none" : "grid";
+        });
+      });
+      document.getElementById("requirements-button").addEventListener("click", function () {
+        var panel = document.getElementById("requirements-panel");
+        var isOpen = panel.style.display === "block";
+        panel.style.display = isOpen ? "none" : "block";
+        this.setAttribute("aria-expanded", isOpen ? "false" : "true");
+      });
+      document.getElementById("profile-edit-toggle").addEventListener("click", function () {
+        var editor = document.getElementById("profile-customizer");
+        var isOpen = editor.style.display === "grid";
+        editor.style.display = isOpen ? "none" : "grid";
+        this.setAttribute("aria-expanded", isOpen ? "false" : "true");
+        if (!isOpen) {
+          document.getElementById("profile-edit-name").value = currentName;
+          selectedAvatar = currentAvatar;
+          document.querySelectorAll(".avatar-option").forEach(function (button) {
+            button.classList.toggle("selected", button.dataset.avatar === selectedAvatar);
+            button.setAttribute("aria-pressed", button.dataset.avatar === selectedAvatar ? "true" : "false");
+          });
+        }
+      });
+      document.querySelectorAll(".avatar-option").forEach(function (button) {
+        button.addEventListener("click", function () {
+          selectedAvatar = button.dataset.avatar;
+          document.querySelectorAll(".avatar-option").forEach(function (item) {
+            item.classList.toggle("selected", item === button);
+            item.setAttribute("aria-pressed", item === button ? "true" : "false");
+          });
+        });
+      });
+      document.getElementById("profile-customizer").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var updatedName = document.getElementById("profile-edit-name").value.trim();
+        if (!updatedName) return;
+        currentName = updatedName;
+        currentAvatar = selectedAvatar;
+        document.getElementById("profile-name").textContent = currentName;
+        document.getElementById("header-avatar").textContent = currentAvatar;
+        document.getElementById("profile-avatar").textContent = currentAvatar;
+        document.getElementById("profile-save-status").textContent = "Saved for this browser session.";
+      });
+    }());
+  </script>
+</body>
+</html>
