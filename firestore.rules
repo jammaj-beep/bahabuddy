@@ -5,10 +5,12 @@ service cloud.firestore {
       allow read: if request.auth != null;
       allow create: if request.auth != null
         && request.resource.data.keys().hasAll([
-          'reporter', 'location', 'kind', 'condition', 'caption', 'authorUid', 'createdAt'
+          'reporter', 'location', 'kind', 'condition', 'caption', 'canalClogged',
+          'authorUid', 'createdAt', 'expiresAt'
         ])
         && request.resource.data.keys().hasOnly([
-          'reporter', 'location', 'kind', 'condition', 'caption', 'authorUid', 'createdAt'
+          'reporter', 'location', 'kind', 'condition', 'caption', 'canalClogged',
+          'authorUid', 'createdAt', 'expiresAt', 'photoURL'
         ])
         && request.resource.data.reporter is string
         && request.resource.data.reporter.size() > 0
@@ -19,9 +21,32 @@ service cloud.firestore {
         && request.resource.data.condition.size() <= 120
         && request.resource.data.caption is string
         && request.resource.data.caption.size() <= 280
+        && request.resource.data.canalClogged is bool
+        && (!('photoURL' in request.resource.data) || (request.resource.data.photoURL is string && request.resource.data.photoURL.size() <= 2048))
         && request.resource.data.authorUid == request.auth.uid
-        && request.resource.data.createdAt == request.time;
-      allow update, delete: if false;
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(25, 'h');
+      allow update: if false;
+      allow delete: if request.auth != null
+        && resource.data.authorUid == request.auth.uid;
+    }
+
+    match /profiles/{userId} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['displayName', 'bio', 'avatar', 'photoURL', 'updatedAt'])
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 32
+        && request.resource.data.bio is string
+        && request.resource.data.bio.size() <= 120
+        && request.resource.data.avatar is string
+        && request.resource.data.avatar.size() <= 12
+        && (!('photoURL' in request.resource.data) || (request.resource.data.photoURL is string && request.resource.data.photoURL.size() <= 2048))
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
     }
   }
 }

@@ -299,7 +299,7 @@
       .type-btn small { font-size: 8px; }
       .stats-grid { grid-template-columns: repeat(2, 1fr); }
       .profile-lower, .details-grid { grid-template-columns: 1fr; }
-      .mobile-nav { position: fixed; inset: auto 0 0; z-index: 5; display: grid; grid-template-columns: repeat(4, 1fr); padding: 7px 8px max(7px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
+      .mobile-nav { position: fixed; inset: auto 0 0; z-index: 5; display: grid; grid-template-columns: repeat(5, 1fr); padding: 7px 8px max(7px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
       .mobile-nav .nav-btn { flex-direction: column; justify-content: center; gap: 3px; padding: 5px 3px; font-size: 8px; text-align: center; }
       .mobile-nav .nav-btn svg { width: 18px; height: 18px; }
     }
@@ -379,6 +379,33 @@
     .community-report { margin-top: 9px; padding: 10px; border: 1px solid var(--line); background: #fff; font-size: 11px; line-height: 1.45; }
     .community-report strong { display: block; margin-bottom: 4px; }
     .community-report p { margin: 5px 0 0; overflow-wrap: anywhere; }
+    .report-delete-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 9px; }
+    .delete-report-btn { padding: 6px 9px; border: 1px solid #d93025; border-radius: 2px; color: #b3261e; background: #fff; cursor: pointer; font-size: 11px; }
+    .delete-report-btn:disabled { opacity: .6; cursor: wait; }
+    .report-delete-status { color: var(--muted); font-size: 11px; }
+    .photo-preview { display: none; max-width: 100%; max-height: 240px; margin-top: 9px; object-fit: cover; }
+    .profile-photo { width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+    .profile-bio { max-width: 440px; margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+    .profile-file-label { display: inline-flex; align-items: center; gap: 7px; padding: 8px; border: 1px solid var(--line); background: #fff; cursor: pointer; font-size: 11px; }
+    .profile-file-label input { max-width: 205px; font-size: 10px; }
+    .report-feed-tools { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 12px; }
+    .feed-area-btn { padding: 8px 11px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+    .feed-area-btn.active { border-color: #4285f4; color: #174ea6; background: #e8f0fe; }
+    .feed-scroll { display: grid; gap: 14px; max-height: min(74vh, 760px); overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; }
+    .feed-post { min-height: 400px; padding: 16px; border: 1px solid var(--line); background: #fff; scroll-snap-align: start; }
+    .feed-post-head { display: flex; align-items: center; gap: 10px; margin-bottom: 11px; }
+    .feed-avatar { display: grid; flex: 0 0 40px; place-items: center; width: 40px; height: 40px; border-radius: 50%; overflow: hidden; background: #e8f0fe; font-size: 22px; }
+    .feed-avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .feed-author { font-size: 13px; font-weight: 700; }
+    .feed-subtitle { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .feed-photo { display: block; width: 100%; max-height: 48vh; margin: 9px 0; background: #f1f3f4; object-fit: contain; }
+    .feed-caption { margin: 9px 0 0; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+    .game-board { position: relative; display: grid; place-items: center; min-height: 300px; margin: 14px 0; overflow: hidden; border: 1px solid #dfe5ec; background: #eaf5fb; }
+    .game-drop { position: absolute; top: 0; padding: 5px; border: 0; background: transparent; font-size: 32px; cursor: pointer; animation: raindrop-fall 2.5s linear forwards; }
+    @keyframes raindrop-fall { to { top: calc(100% - 45px); } }
+    .game-score { font-size: 15px; font-weight: 700; }
+    .game-controls { display: flex; gap: 8px; align-items: center; }
+    .game-note { color: var(--muted); font-size: 11px; }
     .login-card { border-radius: 3px; }
     .login-screen { background: #f8f9fa; }
     .toast { border-radius: 3px; }
@@ -393,6 +420,8 @@
       .report-map { height: 220px; }
       .mobile-nav { border-top: 2px solid #4285f4; }
       .mobile-nav .nav-btn { font-size: 9px; }
+      .feed-scroll { max-height: 68vh; }
+      .feed-post { min-height: 340px; }
     }
   </style>
 </head>
@@ -428,6 +457,8 @@
           <button class="nav-btn" data-screen="report">Report</button>
           <button class="nav-btn" data-screen="leaderboard">Leaderboard</button>
           <button class="nav-btn" data-screen="profile">My Profile</button>
+          <button class="nav-btn" data-screen="feed">Area Reports</button>
+          <button class="nav-btn" data-screen="game">Game</button>
         </nav>
         <div class="top-right"><div class="rank-mini"><span>My Rank:</span> <strong>New Reporter</strong></div><div class="xp-mini">0 XP</div><div class="avatar-small" id="header-avatar">🙂</div><button class="logout-btn" id="logout-button" type="button">Sign out</button></div>
       </header>
@@ -437,9 +468,9 @@
           <p class="cloud-status" id="cloud-status" role="status" aria-live="polite">Shared reports haven't been set up yet.</p>
           <article class="card suspension-card">
             <div class="suspension-content">
-              <div class="suspension-head"><div class="suspension-title"><span class="sun-icon" aria-hidden="true">🌤️</span>May Pasok Ba Bukas? - Weather Based</div><span class="estimate-tag">Waiting for reports</span></div>
-              <div class="meter-row"><div class="meter-number" style="color:#74839b">—</div><div class="meter-main"><div class="meter-label" style="color:#74839b">Not enough community reports yet</div><div class="meter-track" role="meter" aria-label="Weather-based suspension potential" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="meter-fill" style="width:0"></div></div><div class="meter-scale"><span>0%</span><span>100%</span></div><div class="meter-categories"><span>0–30% · Tuloy Pasok</span><span>31–69% · Possible</span><span>70–100% · Malamang Suspended</span></div></div></div>
-              <div class="suspension-foot"><div class="disclaimer">No shared community reports yet, so there's no estimate. This is not an official announcement. Check your school page for confirmation.</div><button class="link-button" data-screen="details">See Why <span aria-hidden="true">→</span></button></div>
+              <div class="suspension-head"><div class="suspension-title"><span class="sun-icon" aria-hidden="true">🌤️</span>May Pasok Ba Bukas? - Weather Based</div><span class="estimate-tag" id="suspension-tag">Waiting for reports</span></div>
+              <div class="meter-row"><div class="meter-number" id="suspension-number" style="color:#74839b">—</div><div class="meter-main"><div class="meter-label" id="suspension-label" style="color:#74839b">Not enough recent community reports yet</div><div class="meter-track" role="meter" id="suspension-meter" aria-label="Weather-based suspension potential" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="meter-fill" id="suspension-fill" style="width:0"></div></div><div class="meter-scale"><span>0%</span><span>100%</span></div><div class="meter-categories"><span>0–30% · Tuloy Pasok</span><span>31–69% · Possible</span><span>70–100% · Malamang Suspended</span></div></div></div>
+              <div class="suspension-foot"><div class="disclaimer" id="suspension-disclaimer">Uses community reports from the last 24 hours only. This is not an official announcement. Check your school page for confirmation.</div><button class="link-button" data-screen="details">See Why <span aria-hidden="true">→</span></button></div>
             </div>
           </article>
           <div class="home-grid">
@@ -472,6 +503,9 @@
           <div class="card caption-card">
             <label class="field-label" for="report-caption">Add a caption</label>
             <textarea class="caption-input" id="report-caption" maxlength="280" placeholder="Write a captoin for your neighbors..." aria-label="Report caption"></textarea>
+            <label class="field-label" for="report-photo" style="margin-top:12px">Add a photo (optional)</label>
+            <input id="report-photo" type="file" accept="image/*" capture="environment">
+            <img id="report-photo-preview" class="photo-preview" alt="Selected report photo preview">
           </div>
           <div class="field">
             <span class="field-label">Choose your report location</span>
@@ -490,8 +524,8 @@
           </div>
           <form class="card report-form active" data-form-panel="baha">
             <h2 class="form-title">Report Baha</h2><p class="form-hint">Help neighbors know what to expect on the road.</p>
-            <div class="field"><span class="field-label">Add a photo (optional)</span><button type="button" class="photo-placeholder" aria-label="Photo upload placeholder"><span class="camera">📷</span><span><strong>Take photo</strong><small>Photo upload is not connected on this page.</small></span></button></div>
             <div class="field"><span class="field-label">How deep is the water?</span><div class="option-row"><button type="button" class="option">Ankle</button><button type="button" class="option">Knee</button><button type="button" class="option">Waist</button><button type="button" class="option">Chest</button></div></div>
+            <div class="field"><span class="field-label">Is the canal clogged?</span><div class="option-row" data-single-choice><button type="button" class="option">Canal is clear</button><button type="button" class="option" data-clogged="true">Yes, canal is clogged</button><button type="button" class="option">Not sure</button></div></div>
             <p class="form-error" role="alert">Choose a report detail and barangay before posting.</p>
             <div class="submit-row"><button type="submit" class="primary-btn">Submit Report <span>→</span></button><span class="xp-hint">+100 XP if verified</span></div>
             <div class="after-submit"><strong>Your report was sent to the community.</strong>Reports are visible to other phones. Neighbor verification and XP are not connected.</div>
@@ -521,14 +555,36 @@
             <div class="empty-state" style="margin:0 17px 17px"><strong>No reporters on the leaderboard yet.</strong>You're first! Verified reports will appear here when the community grows.</div>
           </article>
         </section>
-
+        <section class="screen" id="screen-feed">
+          <div class="page-heading"><div><div class="eyebrow">Community posts</div><h1 id="area-feed-title">Reports by area</h1><p class="subtitle">Scroll through recent reports from the last 24 hours.</p></div></div>
+          <div class="report-feed-tools" role="group" aria-label="Filter reports by area">
+            <button class="feed-area-btn active" type="button" data-feed-area="All">All areas</button>
+            <button class="feed-area-btn" type="button" data-feed-area="Malhacan">Malhacan</button>
+            <button class="feed-area-btn" type="button" data-feed-area="Calvario">Calvario</button>
+            <button class="feed-area-btn" type="button" data-feed-area="Poblacion">Poblacion</button>
+            <button class="feed-area-btn" type="button" data-feed-area="Pandayan">Pandayan</button>
+          </div>
+          <div class="feed-scroll" id="area-feed" aria-live="polite"></div>
+        </section>
+        <section class="screen" id="screen-game">
+          <div class="page-heading"><div><div class="eyebrow">Tiny weather game</div><h1>Catch the raindrops</h1><p class="subtitle">Tap the drops before they fall. Just for fun, no prizes.</p></div></div>
+          <article class="card lower-card">
+            <div class="game-score">Score: <span id="game-score">0</span> · Time: <span id="game-time">20</span>s</div>
+            <div class="game-board" id="game-board"><p class="game-note" id="game-message">Press Start, then tap the falling 💧 drops!</p></div>
+            <div class="game-controls"><button class="primary-btn" id="game-start" type="button">🎮 Start game</button><span class="game-note" id="game-result"></span></div>
+          </article>
+        </section>
         <section class="screen" id="screen-profile">
           <div class="page-heading"><div><div class="eyebrow">Your community impact</div><h1>My Profile</h1><p class="subtitle">Every helpful report builds trust.</p></div></div>
           <article class="card">
-            <div class="profile-top"><div class="profile-avatar" id="profile-avatar">🙂</div><div><h2 class="profile-name" id="profile-name">New Reporter</h2><p class="profile-meta">Meycauayan, Bulacan · Local profile</p><div class="rank-badge" style="color:#697789;background:#eef1f5"><i class="rank-dot" style="background:#8993a2"></i>Level 1 · New Reporter</div><button class="profile-edit-toggle" id="profile-edit-toggle" type="button" aria-expanded="false">✏️ Edit my profile</button></div></div>
+            <div class="profile-top"><div class="profile-avatar" id="profile-avatar">🙂</div><div><h2 class="profile-name" id="profile-name">New Reporter</h2><p class="profile-meta">Meycauayan, Bulacan · Local profile</p><p class="profile-bio" id="profile-bio">Add a little bio about yourself.</p><div class="rank-badge" style="color:#697789;background:#eef1f5"><i class="rank-dot" style="background:#8993a2"></i>Level 1 · New Reporter</div><button class="profile-edit-toggle" id="profile-edit-toggle" type="button" aria-expanded="false">✏️ Edit my profile</button></div></div>
             <form class="profile-customizer" id="profile-customizer" style="display:none">
               <label class="field-label" for="profile-edit-name">Change my name</label>
               <input class="login-input" id="profile-edit-name" maxlength="32" required>
+              <label class="field-label" for="profile-edit-bio">Bio (up to 120 characters)</label>
+              <textarea class="caption-input" id="profile-edit-bio" maxlength="120" placeholder="I help my neighbors stay weather-ready."></textarea>
+              <label class="profile-file-label" for="profile-photo">🖼️ Choose profile picture <input id="profile-photo" type="file" accept="image/*"></label>
+              <img id="profile-photo-preview" class="photo-preview" alt="Profile picture preview">
               <span class="field-label">Pick an emoji</span>
               <div class="avatar-options" role="group" aria-label="Choose profile emoji">
                 <button class="avatar-option selected" type="button" data-avatar="🙂" aria-pressed="true">🙂</button>
@@ -546,6 +602,7 @@
               <div class="progress-foot"><span>5 verified reports to go</span><span>0%</span></div>
               <div class="stats-grid"><div class="stat-card"><div class="stat-num">0</div><div class="stat-label">Total Reports</div></div><div class="stat-card"><div class="stat-num">0</div><div class="stat-label">Verified Reports</div></div><div class="stat-card"><div class="stat-num">—</div><div class="stat-label">Accuracy</div></div><div class="stat-card"><div class="stat-num">0</div><div class="stat-label">People Helped</div></div></div>
             </div>
+            <div class="profile-body"><h2>My reports</h2><div id="my-reports"></div></div>
           </article>
           <div class="profile-lower">
             <article class="card lower-card"><h2>My Badges</h2><div class="badge-list"><span class="badge-chip">🚨 First Responder</span><span class="badge-chip">☀️ Init Reporter</span><span class="badge-chip">🌙 Night Owl</span></div></article>
@@ -567,13 +624,13 @@
           <div class="page-heading"><div><div class="eyebrow">A helpful estimate, not an announcement</div><h1>Why no estimate yet?</h1><p class="subtitle">There are no community reports to support a suspension estimate.</p></div></div>
           <div class="details-grid">
             <article class="card detail-card">
-              <h2>What we're seeing</h2><p class="small-desc">Weather and PAGASA feeds are not connected. No live forecast or neighbor reports are available.</p>
+              <h2>What neighbors reported</h2><p class="small-desc">This summary updates from community reports created in the last 24 hours.</p>
               <div class="detail-tabs" role="tablist"><button class="detail-tab active" data-detail-tab="weather">Weather Today</button><button class="detail-tab" data-detail-tab="neighbors">What Neighbors Reported</button></div>
-              <div class="weather-list" id="weather-list"><div class="weather-row"><span>🌧️ Rain</span><strong>Sample only</strong></div><div class="weather-row"><span>🌡️ Heat Index</span><strong>Sample only</strong></div><div class="weather-row"><span>💨 Wind</span><strong>Sample only</strong></div><div class="weather-row"><span>🌀 PAGASA Signal</span><strong>Not connected</strong></div></div>
+              <div class="weather-list" id="weather-list"></div>
               <div class="neighbor-list" id="neighbor-list"><div class="neighbor-row"><strong>No community reports yet.</strong> Be the first to share an update.</div></div>
             </article>
             <article class="card detail-card">
-              <h2>How the estimate works</h2><p class="small-desc">Illustrative weather logic only; this page does not calculate a live estimate.</p>
+              <h2>How the estimate works</h2><p class="small-desc">A simple estimate from recent reports, not a real school or LGU decision.</p>
               <div class="logic-list"><div class="logic-row"><span>Heavy Rain</span><strong>+40%</strong></div><div class="logic-row"><span>Kulog</span><strong>+20%</strong></div><div class="logic-row"><span>Signal No. 1</span><strong>Auto 80%+</strong></div><div class="logic-row"><span>Heat Index 42°C+</span><strong>+30% early dismissal</strong></div></div>
               <div class="detail-warning">This is an illustrative weather estimate, not an official class suspension notice. Check your school page and official LGU announcements.</div>
             </article>
@@ -586,19 +643,22 @@
   <nav class="mobile-nav" aria-label="Mobile navigation">
     <button class="nav-btn active" data-screen="home">🏠 Home</button>
     <button class="nav-btn" data-screen="report">📝 Report</button>
-    <button class="nav-btn" data-screen="leaderboard">🏆 Leaderboard</button>
+    <button class="nav-btn" data-screen="feed">📱 Areas</button>
+    <button class="nav-btn" data-screen="game">🎮 Game</button>
     <button class="nav-btn" data-screen="profile">🙂 Profile</button>
   </nav>
   <div class="toast" id="xp-toast" role="status" aria-live="polite"><span class="toast-star">✅</span><span><strong id="toast-xp">Report submitted</strong><small>Reports sync with neighbors after Firebase is connected.</small></span></div>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
   <script src="firebase-config.js"></script>
   <script>
     (function () {
       var loginForm = document.getElementById("login-form");
       var reportCount = 0;
       var currentName = "";
+      var currentBio = "";
       var currentAvatar = "🙂";
       var selectedAvatar = "🙂";
       var selectedLocation = "";
@@ -607,7 +667,20 @@
       var mapMode = "BAHA";
       var firebaseAuth = null;
       var reportsCollection = null;
+      var profilesCollection = null;
+      var firebaseStorage = null;
       var reportsUnsubscribe = null;
+      var profilesUnsubscribe = null;
+      var reportExpiryTimer = null;
+      var profilesById = {};
+      var currentProfilePhoto = "";
+      var selectedReportPhoto = null;
+      var selectedProfilePhoto = null;
+      var feedArea = "All";
+      var gameTimer = null;
+      var gameDropTimer = null;
+      var gameScore = 0;
+      var gameSeconds = 20;
       var cloudStatus = document.getElementById("cloud-status");
       var loadingScreen = document.getElementById("loading-screen");
       window.setTimeout(function () {
@@ -623,6 +696,11 @@
         document.getElementById("profile-name").textContent = displayName;
         document.getElementById("header-avatar").textContent = currentAvatar;
         document.getElementById("profile-avatar").textContent = currentAvatar;
+        selectedReportPhoto = null;
+        var reportPhotoInput = document.getElementById("report-photo");
+        reportPhotoInput.value = "";
+        document.getElementById("report-photo-preview").removeAttribute("src");
+        document.getElementById("report-photo-preview").style.display = "none";
         selectedAvatar = currentAvatar;
         document.body.classList.add("signed-in");
         connectSharedReports();
@@ -671,6 +749,71 @@
         cloudStatus.classList.toggle("connected", state === "connected");
         cloudStatus.classList.toggle("error", state === "error");
       }
+      function timestampDate(value) {
+        if (!value) return null;
+        if (typeof value.toDate === "function") return value.toDate();
+        var date = new Date(value);
+        return isNaN(date.getTime()) ? null : date;
+      }
+      function formatReportDate(value) {
+        var date = timestampDate(value);
+        return date ? date.toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "Date pending";
+      }
+      function getRecentReports() {
+        var now = Date.now();
+        return reports.filter(function (report) {
+          var expiry = timestampDate(report.expiresAt);
+          return expiry && expiry.getTime() > now;
+        }).sort(function (a, b) {
+          var aDate = timestampDate(a.createdAt);
+          var bDate = timestampDate(b.createdAt);
+          return (bDate ? bDate.getTime() : 0) - (aDate ? aDate.getTime() : 0);
+        });
+      }
+      function updateReportViews() {
+        reports = getRecentReports();
+        reportCount = firebaseAuth && firebaseAuth.currentUser
+          ? reports.filter(function (report) { return report.authorUid === firebaseAuth.currentUser.uid; }).length
+          : 0;
+        document.querySelectorAll(".stat-num")[0].textContent = String(reportCount);
+        renderMapReports();
+        renderActivityReports();
+        renderAreaFeed();
+        renderMyReports();
+        updateSuspensionEstimate();
+      }
+      function scheduleReportExpiry() {
+        window.clearTimeout(reportExpiryTimer);
+        var next = reports.reduce(function (nearest, report) {
+          var expiry = timestampDate(report.expiresAt);
+          return expiry && (!nearest || expiry < nearest) ? expiry : nearest;
+        }, null);
+        if (!next) return;
+        reportExpiryTimer = window.setTimeout(function () {
+          updateReportViews();
+          watchSharedReports();
+        }, Math.max(1000, next.getTime() - Date.now() + 1000));
+      }
+      function watchSharedReports() {
+        if (!reportsCollection) return;
+        if (reportsUnsubscribe) reportsUnsubscribe();
+        reportsUnsubscribe = reportsCollection
+          .where("expiresAt", ">", firebase.firestore.Timestamp.now())
+          .orderBy("expiresAt", "desc")
+          .limit(300)
+          .onSnapshot(function (snapshot) {
+            reports = snapshot.docs.map(function (document) {
+              var report = document.data();
+              report.id = document.id;
+              return report;
+            });
+            updateReportViews();
+            scheduleReportExpiry();
+          }, function (error) {
+            console.error("Shared reports listener failed:", error);
+            setCloudStatus("Can't load shared reports (" + error.code + "). Check Firestore rules and indexes.", "error");
+          });
+      }
       function connectSharedReports() {
         var config = window.BAHA_BUDDY_FIREBASE_CONFIG;
         if (!config || !config.apiKey || !config.projectId || !config.appId || !config.authDomain ||
@@ -687,6 +830,8 @@
           var app = firebase.apps.length ? firebase.app() : firebase.initializeApp(config);
           firebaseAuth = app.auth();
           reportsCollection = app.firestore().collection("reports");
+          profilesCollection = app.firestore().collection("profiles");
+          firebaseStorage = app.storage();
         } catch (error) {
           console.error("Firebase setup failed:", error);
           setCloudStatus("Firebase setup failed. Check firebase-config.js.", "error");
@@ -696,31 +841,78 @@
           ? Promise.resolve()
           : firebaseAuth.signInAnonymously();
         signInTask.then(function () {
-          if (!reportsUnsubscribe) {
-            reportsUnsubscribe = reportsCollection
-              .orderBy("createdAt", "desc")
-              .limit(100)
-              .onSnapshot(function (snapshot) {
-                reports = snapshot.docs.map(function (document) {
-                  var report = document.data();
-                  report.id = document.id;
-                  return report;
-                });
-                reportCount = reports.filter(function (report) {
-                  return report.authorUid === firebaseAuth.currentUser.uid;
-                }).length;
-                document.querySelectorAll(".stat-num")[0].textContent = String(reportCount);
-                renderMapReports();
-                renderActivityReports();
-              }, function (error) {
-                console.error("Shared reports listener failed:", error);
-                setCloudStatus("Can't load shared reports (" + error.code + "). Check Firestore rules.", "error");
+          var userId = firebaseAuth.currentUser.uid;
+          var ownProfile = profilesCollection.doc(userId);
+          return ownProfile.get().then(function (snapshot) {
+            if (snapshot.exists) {
+              var profile = snapshot.data();
+              currentName = profile.displayName || currentName;
+              currentBio = profile.bio || "";
+              currentAvatar = profile.avatar || "🙂";
+              currentProfilePhoto = profile.photoURL || "";
+              document.getElementById("profile-name").textContent = currentName;
+              document.getElementById("header-avatar").textContent = currentAvatar;
+              document.getElementById("profile-avatar").textContent = currentAvatar;
+              document.getElementById("profile-bio").textContent = profile.bio || "Add a little bio about yourself.";
+              if (currentProfilePhoto) {
+                document.getElementById("profile-avatar").innerHTML = "";
+                var image = document.createElement("img");
+                image.className = "profile-photo";
+                image.src = currentProfilePhoto;
+                image.alt = currentName + "'s profile picture";
+                document.getElementById("profile-avatar").appendChild(image);
+              }
+            } else {
+              return ownProfile.set({
+                displayName: currentName,
+                bio: "",
+                avatar: currentAvatar,
+                updatedAt: firebase.firestore.FieldValue.serverTimestamp()
               });
-          }
-          setCloudStatus("Connected! New reports will show up on other phones.", "connected");
+            }
+          }).then(function () {
+            if (!reportsUnsubscribe) watchSharedReports();
+            if (!profilesUnsubscribe) {
+              profilesUnsubscribe = profilesCollection.onSnapshot(function (snapshot) {
+                profilesById = {};
+                snapshot.forEach(function (document) { profilesById[document.id] = document.data(); });
+                var own = firebaseAuth.currentUser && profilesById[firebaseAuth.currentUser.uid];
+                if (own) {
+                  currentName = own.displayName || currentName;
+                  currentBio = own.bio || "";
+                  currentAvatar = own.avatar || "🙂";
+                  currentProfilePhoto = own.photoURL || "";
+                  document.getElementById("profile-name").textContent = currentName;
+                  document.getElementById("header-avatar").textContent = currentAvatar;
+                  document.getElementById("profile-bio").textContent = currentBio || "Add a little bio about yourself.";
+                  var avatarElement = document.getElementById("profile-avatar");
+                  avatarElement.replaceChildren();
+                  if (currentProfilePhoto) {
+                    var ownPhoto = document.createElement("img");
+                    ownPhoto.className = "profile-photo";
+                    ownPhoto.src = currentProfilePhoto;
+                    ownPhoto.alt = currentName + "'s profile picture";
+                    avatarElement.appendChild(ownPhoto);
+                  } else {
+                    avatarElement.textContent = currentAvatar;
+                  }
+                }
+                renderActivityReports();
+                renderAreaFeed();
+                renderMyReports();
+              }, function (error) {
+                console.error("Shared profiles listener failed:", error);
+                setCloudStatus("Reports are online, but profiles could not load (" + error.code + ").", "error");
+              });
+            }
+            setCloudStatus("Connected! Reports are shared with other phones.", "connected");
+          });
         }).catch(function (error) {
-          console.error("Anonymous sign-in failed:", error);
-          setCloudStatus("Can't connect (" + error.code + "). Check Firebase Anonymous sign-in and allowed domains.", "error");
+          console.error("Firebase sign-in or profile setup failed:", error);
+          var hint = error.code === "permission-denied"
+            ? " Publish the latest firestore.rules."
+            : " Check Anonymous sign-in and authorized domains.";
+          setCloudStatus("Firebase connection failed (" + error.code + ")." + hint, "error");
         });
       }
       var mapPositions = {
@@ -764,7 +956,7 @@
         if (pin) layer.appendChild(pin);
       }
       function renderMapReports() {
-        var visibleReports = reports.filter(function (report) {
+        var visibleReports = getRecentReports().filter(function (report) {
           return mapMode === "BAHA"
             ? report.kind !== "Report Init"
             : report.kind !== "Report Baha";
@@ -824,7 +1016,7 @@
             var title = document.createElement("strong");
             title.textContent = report.reporter + " · " + report.kind;
             var detail = document.createElement("div");
-            detail.textContent = report.condition + " · Approximate barangay";
+            detail.textContent = report.condition + " · " + formatReportDate(report.createdAt);
             entry.className = "map-report-entry";
             entry.appendChild(title);
             entry.appendChild(detail);
@@ -833,12 +1025,65 @@
               captionText.textContent = report.caption;
               entry.appendChild(captionText);
             }
+            if (report.photoURL) {
+              var photo = document.createElement("img");
+              photo.className = "feed-photo";
+              photo.src = report.photoURL;
+              photo.alt = "Photo attached to " + report.kind + " report";
+              entry.appendChild(photo);
+            }
             group.appendChild(entry);
           });
+          var viewArea = document.createElement("button");
+          viewArea.type = "button";
+          viewArea.className = "map-show-all";
+          viewArea.textContent = "Scroll " + location + " reports";
+          viewArea.addEventListener("click", function () {
+            setFeedArea(location);
+            showScreen("feed");
+          });
+          group.appendChild(viewArea);
           reportList.appendChild(group);
         });
       }
+      function createReportDeleteActions(report) {
+        if (!firebaseAuth || !firebaseAuth.currentUser || report.authorUid !== firebaseAuth.currentUser.uid || !report.id || !reportsCollection) return null;
+        var actions = document.createElement("div");
+        actions.className = "report-delete-actions";
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "delete-report-btn";
+        button.textContent = "Delete report";
+        var status = document.createElement("span");
+        status.className = "report-delete-status";
+        status.setAttribute("role", "status");
+        button.addEventListener("click", async function () {
+          if (!window.confirm("Delete this report? This cannot be undone.")) return;
+          button.disabled = true;
+          status.textContent = "Deleting...";
+          try {
+            await reportsCollection.doc(report.id).delete();
+          } catch (error) {
+            console.error("Report deletion failed:", error);
+            button.disabled = false;
+            status.textContent = "Couldn't delete (" + (error.code || "error") + "). Check Firestore rules.";
+            return;
+          }
+          if (report.photoURL && firebaseStorage) {
+            try {
+              await firebaseStorage.refFromURL(report.photoURL).delete();
+            } catch (error) {
+              console.error("Report was deleted, but its photo cleanup failed:", error);
+              window.alert("Report deleted, but its attached photo could not be removed from Storage.");
+            }
+          }
+        });
+        actions.appendChild(button);
+        actions.appendChild(status);
+        return actions;
+      }
       function renderActivityReports() {
+        reports = getRecentReports();
         var empty = document.getElementById("activity-empty");
         var list = document.getElementById("activity-list");
         var caption = document.getElementById("activity-caption");
@@ -851,11 +1096,19 @@
           var card = document.createElement("article");
           card.className = "activity-report community-report";
           var heading = document.createElement("strong");
-          heading.textContent = (report.reporter || "Neighbor") + " · " + report.kind;
+          var profile = profilesById[report.authorUid] || {};
+          heading.textContent = (profile.displayName || report.reporter || "Neighbor") + " · " + report.kind;
           var detail = document.createElement("div");
-          detail.textContent = "📍 " + report.location + " · " + report.condition;
+          detail.textContent = "📍 " + report.location + " · " + report.condition + " · " + formatReportDate(report.createdAt);
           card.appendChild(heading);
           card.appendChild(detail);
+          if (report.photoURL) {
+            var photo = document.createElement("img");
+            photo.className = "feed-photo";
+            photo.src = report.photoURL;
+            photo.alt = "Photo attached to report";
+            card.appendChild(photo);
+          }
           if (report.caption) {
             var message = document.createElement("p");
             message.textContent = report.caption;
@@ -863,6 +1116,193 @@
           }
           list.appendChild(card);
         });
+      }
+      function setFeedArea(area) {
+        feedArea = area;
+        document.querySelectorAll(".feed-area-btn").forEach(function (button) {
+          button.classList.toggle("active", button.dataset.feedArea === area);
+        });
+        document.getElementById("area-feed-title").textContent = area === "All" ? "Reports in Meycauayan" : area + " reports";
+        renderAreaFeed();
+      }
+      function renderAreaFeed() {
+        var feed = document.getElementById("area-feed");
+        if (!feed) return;
+        var visible = getRecentReports().filter(function (report) {
+          return feedArea === "All" || report.location === feedArea;
+        });
+        feed.replaceChildren();
+        if (!visible.length) {
+          var empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.textContent = "No reports in this area during the last 24 hours.";
+          feed.appendChild(empty);
+          return;
+        }
+        visible.forEach(function (report) {
+          var profile = profilesById[report.authorUid] || {};
+          var post = document.createElement("article");
+          post.className = "feed-post";
+          var header = document.createElement("div");
+          header.className = "feed-post-head";
+          var avatar = document.createElement("div");
+          avatar.className = "feed-avatar";
+          if (profile.photoURL) {
+            var avatarImage = document.createElement("img");
+            avatarImage.src = profile.photoURL;
+            avatarImage.alt = "";
+            avatar.appendChild(avatarImage);
+          } else {
+            avatar.textContent = profile.avatar || "🙂";
+          }
+          var author = document.createElement("div");
+          var name = document.createElement("div");
+          name.className = "feed-author";
+          name.textContent = profile.displayName || report.reporter || "Neighbor";
+          var sub = document.createElement("div");
+          sub.className = "feed-subtitle";
+          sub.textContent = report.kind + " · 📍 " + report.location + " · " + formatReportDate(report.createdAt);
+          author.appendChild(name);
+          author.appendChild(sub);
+          header.appendChild(avatar);
+          header.appendChild(author);
+          post.appendChild(header);
+          if (report.photoURL) {
+            var image = document.createElement("img");
+            image.className = "feed-photo";
+            image.src = report.photoURL;
+            image.alt = "Photo for " + report.kind + " in " + report.location;
+            post.appendChild(image);
+          }
+          var detail = document.createElement("p");
+          detail.className = "feed-caption";
+          detail.textContent = report.condition;
+          post.appendChild(detail);
+          if (report.caption) {
+            var caption = document.createElement("p");
+            caption.className = "feed-caption";
+            caption.textContent = report.caption;
+            post.appendChild(caption);
+          }
+          var deleteActions = createReportDeleteActions(report);
+          if (deleteActions) post.appendChild(deleteActions);
+          feed.appendChild(post);
+        });
+      }
+      function renderMyReports() {
+        var container = document.getElementById("my-reports");
+        if (!container) return;
+        container.replaceChildren();
+        var ownReports = getRecentReports().filter(function (report) {
+          return firebaseAuth && firebaseAuth.currentUser && report.authorUid === firebaseAuth.currentUser.uid;
+        });
+        if (!ownReports.length) {
+          container.textContent = "Your reports from the last 24 hours will show here.";
+          return;
+        }
+        ownReports.forEach(function (report) {
+          var item = document.createElement("div");
+          item.className = "community-report";
+          var title = document.createElement("strong");
+          title.textContent = report.kind + " · " + report.location + " · " + formatReportDate(report.createdAt);
+          var detail = document.createElement("div");
+          detail.textContent = report.condition;
+          item.appendChild(title);
+          item.appendChild(detail);
+          if (report.caption) {
+            var caption = document.createElement("p");
+            caption.textContent = report.caption;
+            item.appendChild(caption);
+          }
+          var deleteActions = createReportDeleteActions(report);
+          if (deleteActions) item.appendChild(deleteActions);
+          container.appendChild(item);
+        });
+      }
+      function updateSuspensionEstimate() {
+        var recent = getRecentReports();
+        var rain = recent.some(function (report) { return report.condition.indexOf("Malakas na Ulan") >= 0; });
+        var thunder = recent.some(function (report) { return report.condition.indexOf("May Kulog at Kidlat") >= 0; });
+        var signal = recent.some(function (report) { return report.condition.indexOf("Signal No. 1") >= 0; });
+        var heat = recent.some(function (report) { return report.condition.indexOf("42C+") >= 0; });
+        var clogged = recent.some(function (report) { return report.canalClogged === true; });
+        var flood = recent.filter(function (report) { return report.kind === "Report Baha"; });
+        var waterPoints = flood.some(function (report) { return /Waist|Chest/.test(report.condition); }) ? 30
+          : flood.some(function (report) { return report.condition.indexOf("Knee") >= 0; }) ? 20
+          : flood.length ? 10 : 0;
+        var cloggedPoints = clogged ? 10 : 0;
+        var estimate = Math.min(100, (rain ? 40 : 0) + (thunder ? 20 : 0) + (signal ? 80 : 0) + (heat ? 30 : 0) + waterPoints + cloggedPoints);
+        var number = document.getElementById("suspension-number");
+        var label = document.getElementById("suspension-label");
+        var meter = document.getElementById("suspension-meter");
+        var fill = document.getElementById("suspension-fill");
+        var tag = document.getElementById("suspension-tag");
+        var disclaimer = document.getElementById("suspension-disclaimer");
+        number.textContent = recent.length ? estimate + "%" : "—";
+        meter.setAttribute("aria-valuenow", String(estimate));
+        fill.style.width = (recent.length ? estimate : 0) + "%";
+        var estimateColor = estimate <= 30 ? "#188038" : estimate <= 69 ? "#b06000" : "#d93025";
+        number.style.color = recent.length ? estimateColor : "#74839b";
+        fill.style.backgroundColor = estimateColor;
+        label.style.color = recent.length ? estimateColor : "#74839b";
+        if (!recent.length) {
+          tag.textContent = "Waiting for reports";
+          label.textContent = "Not enough recent community reports yet";
+          disclaimer.textContent = "No reports from the last 24 hours. Not an official announcement; check your school page.";
+        } else {
+          var result = estimate <= 30 ? "Tuloy Pasok" : estimate <= 69 ? "Possible" : "Malamang Suspended";
+          tag.textContent = "Community estimate";
+          label.textContent = result + " · " + recent.length + " report" + (recent.length === 1 ? "" : "s") + " from last 24 hours";
+          disclaimer.textContent = "Based on recent reports only (" + (rain ? "rain " : "") + (thunder ? "thunder " : "") + (signal ? "signal " : "") + (waterPoints ? "flooding " : "") + (clogged ? "clogged canal " : "") + (heat ? "heat " : "") + "). Not an official announcement; check your school page.";
+        }
+        var neighborList = document.getElementById("neighbor-list");
+        var weatherList = document.getElementById("weather-list");
+        if (weatherList) {
+          weatherList.replaceChildren();
+          var signals = [
+            ["🌧️ Heavy rain", "Malakas na Ulan"],
+            ["⛈️ Thunder/lightning", "May Kulog at Kidlat"],
+            ["🌀 Signal No. 1", "Signal No. 1"],
+            ["🌊 Knee-deep or higher flood", "Knee"],
+            ["🌡️ Heat Index 42C+", "42C+"]
+          ];
+          signals.forEach(function (signal) {
+            var count = recent.filter(function (report) { return report.condition.indexOf(signal[1]) >= 0; }).length;
+            var row = document.createElement("div");
+            row.className = "weather-row";
+            var labelText = document.createElement("span");
+            labelText.textContent = signal[0];
+            var countText = document.createElement("strong");
+            countText.textContent = count + (count === 1 ? " report" : " reports");
+            row.appendChild(labelText);
+            row.appendChild(countText);
+            weatherList.appendChild(row);
+          });
+        }
+        if (neighborList) {
+          neighborList.replaceChildren();
+          if (!recent.length) {
+            var none = document.createElement("div");
+            none.className = "neighbor-row";
+            none.textContent = "No reports from the last 24 hours.";
+            neighborList.appendChild(none);
+          } else {
+            var summary = [
+              ["Malakas na ulan", rain],
+              ["Kulog at kidlat", thunder],
+              ["Signal No. 1", signal],
+              ["Waist/chest baha", waterPoints >= 30],
+              ["Clogged canal", clogged],
+              ["Heat Index 42C+", heat]
+            ];
+            summary.forEach(function (row) {
+              var item = document.createElement("div");
+              item.className = "neighbor-row";
+              item.textContent = row[0] + ": " + (row[1] ? "reported" : "not reported");
+              neighborList.appendChild(item);
+            });
+          }
+        }
       }
       renderMapReports();
       renderActivityReports();
@@ -893,6 +1333,10 @@
         });
       });
 
+      document.querySelectorAll(".feed-area-btn").forEach(function (button) {
+        button.addEventListener("click", function () { setFeedArea(button.dataset.feedArea); });
+      });
+
       document.querySelectorAll(".type-btn").forEach(function (button) {
         button.addEventListener("click", function () {
           document.querySelectorAll(".type-btn").forEach(function (item) { item.classList.toggle("selected", item === button); });
@@ -910,6 +1354,37 @@
           });
         });
       });
+      document.getElementById("report-photo").addEventListener("change", function () {
+        var file = this.files && this.files[0];
+        var preview = document.getElementById("report-photo-preview");
+        selectedReportPhoto = file || null;
+        if (!file) {
+          preview.style.display = "none";
+          return;
+        }
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = "block";
+      });
+      document.getElementById("profile-photo").addEventListener("change", function () {
+        var file = this.files && this.files[0];
+        var preview = document.getElementById("profile-photo-preview");
+        selectedProfilePhoto = file || null;
+        if (!file) {
+          preview.style.display = "none";
+          return;
+        }
+        preview.src = URL.createObjectURL(file);
+        preview.style.display = "block";
+      });
+      function uploadImage(file, path) {
+        if (!file) return Promise.resolve("");
+        if (!file.type || file.type.indexOf("image/") !== 0 || file.size > 5 * 1024 * 1024) {
+          return Promise.reject(new Error("Choose an image smaller than 5 MB."));
+        }
+        if (!firebaseStorage) return Promise.reject(new Error("Firebase Storage is not available. Enable Storage for this project."));
+        return firebaseStorage.ref(path).put(file, { contentType: file.type })
+          .then(function (snapshot) { return snapshot.ref.getDownloadURL(); });
+      }
       var toastTimer;
       document.querySelectorAll(".report-form").forEach(function (form) {
         form.addEventListener("submit", async function (event) {
@@ -943,13 +1418,21 @@
             kind: form.querySelector(".form-title").textContent,
             condition: conditions.join(" · "),
             caption: document.getElementById("report-caption").value.trim(),
+            canalClogged: form.dataset.formPanel === "baha" && !!form.querySelector('[data-clogged="true"].selected'),
             authorUid: firebaseAuth.currentUser.uid,
-            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+            createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+            expiresAt: firebase.firestore.Timestamp.fromDate(new Date(Date.now() + 24 * 60 * 60 * 1000))
           };
           var submitButton = form.querySelector('button[type="submit"]');
           submitButton.disabled = true;
           submitButton.textContent = "Sending...";
           try {
+            if (selectedReportPhoto) {
+              report.photoURL = await uploadImage(
+                selectedReportPhoto,
+                "reports/" + firebaseAuth.currentUser.uid + "/" + Date.now() + "-" + Math.random().toString(36).slice(2)
+              );
+            }
             await reportsCollection.add(report);
             if (report.kind === "Report Baha") mapMode = "BAHA";
             if (report.kind === "Report Init") mapMode = "INIT";
@@ -962,6 +1445,15 @@
             document.getElementById("xp-toast").classList.add("show");
             form.querySelector(".after-submit").classList.add("show");
             setCloudStatus("Report posted! It is now shared with other phones.", "connected");
+            document.getElementById("report-caption").value = "";
+            document.getElementById("report-photo").value = "";
+            document.getElementById("report-photo-preview").style.display = "none";
+            selectedReportPhoto = null;
+            document.querySelectorAll(".option.selected").forEach(function (option) { option.classList.remove("selected"); });
+            selectedLocation = "";
+            document.querySelectorAll(".location-choice").forEach(function (button) { button.classList.remove("selected"); });
+            document.getElementById("location-status").textContent = "Choose the nearest barangay. Location is approximate.";
+            renderSelectedLocationPin();
             window.clearTimeout(toastTimer);
             toastTimer = window.setTimeout(function () { document.getElementById("xp-toast").classList.remove("show"); }, 4200);
           } catch (saveError) {
@@ -1036,6 +1528,46 @@
         panel.style.display = isOpen ? "none" : "block";
         this.setAttribute("aria-expanded", isOpen ? "false" : "true");
       });
+      function stopRainGame() {
+        window.clearInterval(gameTimer);
+        window.clearInterval(gameDropTimer);
+        gameTimer = null;
+        gameDropTimer = null;
+        document.getElementById("game-start").disabled = false;
+        document.querySelectorAll(".game-drop").forEach(function (drop) { drop.remove(); });
+        document.getElementById("game-message").textContent = "Nice! Play again whenever you want.";
+        document.getElementById("game-result").textContent = "You caught " + gameScore + " drops.";
+      }
+      document.getElementById("game-start").addEventListener("click", function () {
+        if (gameTimer) return;
+        var board = document.getElementById("game-board");
+        gameScore = 0;
+        gameSeconds = 20;
+        document.getElementById("game-score").textContent = "0";
+        document.getElementById("game-time").textContent = "20";
+        document.getElementById("game-result").textContent = "";
+        document.getElementById("game-message").textContent = "";
+        this.disabled = true;
+        gameDropTimer = window.setInterval(function () {
+          var drop = document.createElement("button");
+          drop.type = "button";
+          drop.className = "game-drop";
+          drop.textContent = Math.random() > 0.6 ? "💧" : "🌧️";
+          drop.style.left = Math.floor(Math.random() * Math.max(20, board.clientWidth - 45)) + "px";
+          drop.addEventListener("click", function () {
+            gameScore += 1;
+            document.getElementById("game-score").textContent = String(gameScore);
+            drop.remove();
+          });
+          drop.addEventListener("animationend", function () { drop.remove(); });
+          board.appendChild(drop);
+        }, 650);
+        gameTimer = window.setInterval(function () {
+          gameSeconds -= 1;
+          document.getElementById("game-time").textContent = String(gameSeconds);
+          if (gameSeconds <= 0) stopRainGame();
+        }, 1000);
+      });
       document.getElementById("profile-edit-toggle").addEventListener("click", function () {
         var editor = document.getElementById("profile-customizer");
         var isOpen = editor.style.display === "grid";
@@ -1043,6 +1575,9 @@
         this.setAttribute("aria-expanded", isOpen ? "false" : "true");
         if (!isOpen) {
           document.getElementById("profile-edit-name").value = currentName;
+          document.getElementById("profile-edit-bio").value = currentBio;
+          document.getElementById("profile-photo").value = "";
+          selectedProfilePhoto = null;
           selectedAvatar = currentAvatar;
           document.querySelectorAll(".avatar-option").forEach(function (button) {
             button.classList.toggle("selected", button.dataset.avatar === selectedAvatar);
@@ -1059,16 +1594,61 @@
           });
         });
       });
-      document.getElementById("profile-customizer").addEventListener("submit", function (event) {
+      document.getElementById("profile-customizer").addEventListener("submit", async function (event) {
         event.preventDefault();
         var updatedName = document.getElementById("profile-edit-name").value.trim();
         if (!updatedName) return;
-        currentName = updatedName;
-        currentAvatar = selectedAvatar;
-        document.getElementById("profile-name").textContent = currentName;
-        document.getElementById("header-avatar").textContent = currentAvatar;
-        document.getElementById("profile-avatar").textContent = currentAvatar;
-        document.getElementById("profile-save-status").textContent = "Updated for this visit.";
+        var status = document.getElementById("profile-save-status");
+        var saveButton = this.querySelector('button[type="submit"]');
+        if (!profilesCollection || !firebaseAuth || !firebaseAuth.currentUser) {
+          status.textContent = "Connect to Firebase before saving your profile.";
+          return;
+        }
+        saveButton.disabled = true;
+        status.textContent = "Saving...";
+        try {
+          var photoURL = currentProfilePhoto;
+          if (selectedProfilePhoto) {
+            photoURL = await uploadImage(
+              selectedProfilePhoto,
+              "profiles/" + firebaseAuth.currentUser.uid + "/profile-" + Date.now()
+            );
+          }
+          var profile = {
+            displayName: updatedName,
+            bio: document.getElementById("profile-edit-bio").value.trim(),
+            avatar: selectedAvatar,
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+          };
+          if (photoURL) profile.photoURL = photoURL;
+          await profilesCollection.doc(firebaseAuth.currentUser.uid).set(profile, { merge: true });
+          currentName = profile.displayName;
+          currentBio = profile.bio;
+          currentAvatar = profile.avatar;
+          currentProfilePhoto = photoURL;
+          document.getElementById("profile-name").textContent = currentName;
+          document.getElementById("profile-bio").textContent = currentBio || "Add a little bio about yourself.";
+          document.getElementById("header-avatar").textContent = currentAvatar;
+          var avatarElement = document.getElementById("profile-avatar");
+          avatarElement.replaceChildren();
+          if (currentProfilePhoto) {
+            var profileImage = document.createElement("img");
+            profileImage.className = "profile-photo";
+            profileImage.src = currentProfilePhoto;
+            profileImage.alt = currentName + "'s profile picture";
+            avatarElement.appendChild(profileImage);
+          } else {
+            avatarElement.textContent = currentAvatar;
+          }
+          document.getElementById("profile-photo-preview").style.display = "none";
+          selectedProfilePhoto = null;
+          status.textContent = "Profile shared with other phones.";
+        } catch (saveError) {
+          console.error("Could not save profile:", saveError);
+          status.textContent = "Couldn't save profile: " + (saveError.message || saveError.code || "check Firebase Storage and Firestore rules.");
+        } finally {
+          saveButton.disabled = false;
+        }
       });
     }());
   </script>
