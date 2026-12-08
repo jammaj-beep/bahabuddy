@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" role="img" aria-labelledby="map-title map-description">
   <title id="map-title">Simple picture map of Meycauayan</title>
-  <desc id="map-description">An original flat illustration with approximate locations of Malhacan, Calvario, Poblacion, and Pandayan.</desc>
+  <desc id="map-description">An original flat illustration of Meycauayan with approximate barangay report locations; it is not to scale.</desc>
   <rect width="720" height="360" fill="#e9f2df"/>
   <path d="M0 0h115c18 42-11 55 15 91s-16 56 13 91-12 57 19 91-8 54 18 87H0z" fill="#c8e8f3"/>
   <path d="M0 0h115c18 42-11 55 15 91s-16 56 13 91-12 57 19 91-8 54 18 87" fill="none" stroke="#a8d7e8" stroke-width="3"/>

@@ -15,7 +15,12 @@ service cloud.firestore {
         && request.resource.data.reporter is string
         && request.resource.data.reporter.size() > 0
         && request.resource.data.reporter.size() <= 32
-        && request.resource.data.location in ['Malhacan', 'Calvario', 'Poblacion', 'Pandayan']
+        && request.resource.data.location in [
+          'Bagbaguin', 'Bahay Pare', 'Bancal', 'Banga', 'Bayugo', 'Caingin',
+          'Calvario', 'Camalig', 'Hulo', 'Iba', 'Langka', 'Lawa', 'Libtong',
+          'Liputan', 'Longos', 'Malhacan', 'Pajo', 'Pandayan', 'Pantoc', 'Perez',
+          'Poblacion', 'Saint Francis', 'Saluysoy', 'Tugatog', 'Ubihan', 'Zamora'
+        ]
         && request.resource.data.kind in ['Report Baha', 'Report Init', 'Report Weather']
         && request.resource.data.condition is string
         && request.resource.data.condition.size() <= 120
